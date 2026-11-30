@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Аварийный набор на случай блокировки ИИ-аккаунта</title>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#eceae4);--mute:light-dark(#5d5d58,#a6a49c);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(#c4c4bf,#3a3a37)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif}
+main{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1320px;margin:auto}a{color:inherit}nav,.source{font-size:14px;color:var(--mute)}h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;font-weight:500;max-width:23ch}h2{font-size:22px;margin-top:0}h3{font-size:18px}.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}section{border-top:1px solid var(--line);padding:18px 0}aside{background:var(--plane);border-radius:10px;padding:20px}aside section:first-child{border:0}p{margin:0 0 12px}.action{display:inline-block;padding:10px 16px;background:#ffe600;color:#111;border-radius:6px;font-weight:700}a:focus-visible{outline:3px solid currentColor;outline-offset:3px}@media(max-width:860px){.grid{grid-template-columns:1fr}}
+</style></head><body><main>
+<nav><a href="../">Каталог инструментов</a></nav>
+<h1>Аварийный набор на случай блокировки ИИ-аккаунта</h1>
+<div class="grid"><section><h2>Что выгрузить заранее</h2>
+<h3>Claude</h3>
+<p>На личных тарифах Free, Pro, Max и Ultra откройте Claude в браузере или Claude Desktop. Выберите Settings → Privacy → Export data. В приложениях для iOS и Android запуск экспорта недоступен. <a href="https://support.claude.com/en/articles/9450526">Справка Claude</a>.</p>
+<p>Скачайте архив по ссылке из письма, войдя в аккаунт. Ссылка действует 24 часа и может сработать только один раз. После удаления данных аккаунта повторная отправка невозможна. <a href="https://support.claude.com/en/articles/9450526">Справка Claude</a>.</p>
+<p>В архив входят переписки, данные учётной записи и голосовые записи, которыми вы делились с Anthropic. Импортировать архив в другой личный аккаунт Claude нельзя. <a href="https://support.claude.com/en/articles/9450526">Справка Claude</a>.</p>
+<h3>ChatGPT</h3>
+<p>Откройте Settings → Data controls → Export data. Выберите Export и подтвердите запрос. Для рабочих пространств Business, Enterprise и Healthcare самостоятельный экспорт недоступен. <a href="https://help.openai.com/en/articles/7260999">Справка OpenAI</a>.</p>
+<p>Если войти не удаётся, откройте <a href="https://privacy.openai.com/">Privacy Portal</a>. Выберите Make a Privacy Request → I have a consumer ChatGPT account → Download my data. Для подтверждения владения может понадобиться доступ к почте или номеру телефона аккаунта. <a href="https://help.openai.com/en/articles/7260999">Справка OpenAI</a>.</p>
+<p>Подготовка может занять до семи дней. Ссылка из уведомления об экспорте через настройки действует 24 часа. <a href="https://help.openai.com/en/articles/7260999">Справка OpenAI</a>.</p>
+<p>Распакуйте ZIP и откройте <code>index.html</code>. Переписки хранятся в JSON, другие данные могут быть в CSV. Уже удалённые чаты экспорт не восстановит. <a href="https://help.openai.com/en/articles/7260999">Справка OpenAI</a>.</p>
+</section><aside><section><h2>Что сохранить отдельно</h2><p>Положите в папку проекта оригиналы загруженных файлов. Claude исключает их из выгрузки. <a href="https://support.claude.com/en/articles/9450526">Справка Claude</a>.</p>
+<p>Добавьте туда актуальные инструкции, промпты и файл <code>AGENTS.md</code> из <a href="../passport/">паспорта переезда</a>.</p></section>
+<section><h2>Как продолжить в другой модели</h2><p>В паспорте запишите решения и их причины, текущее состояние проекта и следующий шаг. Вставьте полученный текст в новый чат. Для Codex сохраните <code>AGENTS.md</code> в корне проекта и отправьте отдельное первое сообщение с проверочными вопросами.</p>
+<a class="action" href="../passport/">Открыть паспорт переезда</a></section>
+<section><h2>Что остаётся неизвестным</h2><p>Порядок получения выгрузки при блокировке аккаунта в этих справках не описан. <a href="https://support.claude.com/en/articles/9450526">Справка Claude</a>. <a href="https://help.openai.com/en/articles/7260999">Справка OpenAI</a>.</p><p>Состав выгрузки по проектам, памяти и артефактам Claude в статье не указан. <a href="https://support.claude.com/en/articles/9450526">Справка Claude</a>.</p></section></aside></div></main></body></html>
