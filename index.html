@@ -1,120 +1,18 @@
-<!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Вскрытие зависимости от ИИ</title>
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#eceae4);--mute:light-dark(#5d5d58,#a6a49c);--plane:light-dark(#e6e6e2,#2a2a28);--line:light-dark(#c4c4bf,#3a3a37)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-main{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1320px;margin:auto}a{color:inherit}nav,.source{font-size:14px;color:var(--mute)}
-h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;font-weight:500;max-width:23ch}h2{font-size:22px;margin-top:0}h3{font-size:18px}
-.lead{max-width:62ch}.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
-section{border-top:1px solid var(--line);padding:18px 0}aside{background:var(--plane);border-radius:10px;padding:20px}aside section:first-child{border:0;padding-top:0}
-p{margin:0 0 12px}code{font-size:.95em}
-.drop{display:block;border:2px dashed var(--line);border-radius:10px;padding:28px 18px;text-align:center;cursor:pointer}
-.drop.over,.drop:focus-within{border-color:var(--ink);background:var(--plane)}
-.drop input{position:absolute;opacity:0;width:1px;height:1px}
-.action,button{display:inline-block;padding:10px 16px;background:#ffe600;color:#111;border:0;border-radius:6px;font:inherit;font-weight:700;cursor:pointer}
-button.quiet{background:transparent;color:var(--ink);border:1px solid var(--line)}
-a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid currentColor;outline-offset:3px}
-label.row{display:block;margin:0 0 14px}label.row span{display:flex;justify-content:space-between;font-size:15px}input[type=range]{width:100%}
-canvas{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line);display:block;margin:0 0 12px}
-.status{min-height:1.5em;color:var(--mute)}textarea{width:100%;min-height:150px;font:14px/1.45 ui-monospace,Consolas,monospace;background:var(--plane);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px}
-details{border-top:1px solid var(--line);padding:14px 0}summary{cursor:pointer;font-weight:700}
-@media(max-width:860px){.grid{grid-template-columns:1fr}}
-</style></head><body><main>
-<nav><a href="../">Каталог инструментов</a></nav>
-<h1>Вскрытие зависимости от ИИ</h1>
-<p class="lead">Перетащите файл conversations.json из архива ChatGPT или Claude, и страница посчитает, сколько вашей работы лежит у одного провайдера. Всё считается в браузере, файл никуда не отправляется. Страницу можно сохранить на диск и открыть без интернета.</p>
-<div class="grid">
-<section><h2>Посчитать по архиву</h2>
-<label class="drop" id="drop"><input id="file" type="file" accept=".json,application/json" multiple><strong>Перетащите conversations.json сюда</strong><br>или нажмите, чтобы выбрать файл. Страница сама узнаёт формат ChatGPT и Claude. Если файлов conversations несколько, выберите их все сразу. Большой архив читается медленно, это нормально.</label>
-<p class="status" id="status" role="status" aria-live="polite"></p>
-<p class="source">Архив приходит в виде ZIP. Распакуйте его и возьмите из папки файл conversations.json. Как запросить архив, написано в <a href="../emergency/">аварийном наборе</a>.</p>
-</section>
-<aside><section><h2>Архива пока нет</h2>
-<p>Быстрая оценка по вашим ответам. Это не измерение, на карточке она так и подписана.</p>
-<label class="row"><span><b>Часов в ИИ в день</b><output id="hOut">2</output></span><input id="h" type="range" min="0.5" max="10" step="0.5" value="2"></label>
-<label class="row"><span><b>Месяцев работы с ним</b><output id="mOut">12</output></span><input id="m" type="range" min="1" max="48" step="1" value="12"></label>
-<label class="row"><span><b>Промпты и инструкции хранятся отдельно</b></span><input id="p" type="checkbox"> да</label>
-<button id="est" type="button">Оценить</button></section></aside>
-</div>
-<section><h2>Карточка</h2>
-<p>На карточке только числа. Названий чатов и текстов в ней нет.</p>
-<canvas id="card" width="1080" height="1350" role="img" aria-label="Карточка с посчитанными числами"></canvas>
-<button id="dl" type="button" disabled>Скачать PNG</button></section>
-<details id="priv" hidden><summary>Что видно только вам, на карточку не попадает</summary>
-<p>Чаты с наибольшим числом сообщений. Возможно, это ваши рабочие проекты. Список собран на этой странице и никуда не уходит, выбор остаётся за вами.</p>
-<textarea id="draft" readonly aria-label="Черновик списка проектов"></textarea>
-<p><button id="copy" class="quiet" type="button">Скопировать</button> <a class="action" href="../passport/">Открыть паспорт переезда</a></p></details>
-<section><h2>Что остаётся неизвестным</h2>
-<p>Порядок получения выгрузки при блокировке аккаунта в справках не описан. <a href="https://help.openai.com/en/articles/7260999">Справка OpenAI</a>. <a href="https://support.claude.com/en/articles/9450526">Справка Claude</a>.</p>
-<p>Структуру файла conversations.json у ChatGPT описывает сообщество, не OpenAI. Формат Claude проверен на одной выгрузке. Если OpenAI её изменит, страница может не распознать файл. Тогда она посчитает только размер.</p>
-<p>Считаются только видимые сообщения пользователя и ассистента. Размышления и вызовы инструментов не учитываются. Страница в тысячу восемьсот знаков взята как условная единица, не как стандарт OpenAI.</p></section>
-</main>
-<script>
-(function(){
-function utf8len(s){var n=0;for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);if(c<128)n+=1;else if(c<2048)n+=2;else if(c>=55296&&c<=56319){n+=4;i++}else n+=3}return n}
-function textOf(c){var t='',x=0;if(!c)return{t:t,x:x};if(Array.isArray(c.parts)){for(var i=0;i<c.parts.length;i++){var p=c.parts[i];if(typeof p==='string')t+=p;else if(p&&typeof p==='object'){if(typeof p.text==='string')t+=p.text;else x++}}}if(typeof c.text==='string')t+=c.text;return{t:t,x:x}}
-function dayKey(t){var d=new Date(t*1000);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()}
-function computeStats(convs){
-var r={chats:0,msgs:0,user:0,asst:0,chars:0,bytes:0,extra:0,tmin:Infinity,tmax:-Infinity,per:[]},days={};
-r.prov='';r.files=0;for(var i=0;i<convs.length;i++){var cv=convs[i];if(cv&&typeof cv==='object'&&Array.isArray(cv.chat_messages)){r.prov=r.prov||'Claude';r.chats++;var n2=0;
-for(var k=0;k<cv.chat_messages.length;k++){var cm=cv.chat_messages[k];if(!cm||(cm.sender!=='human'&&cm.sender!=='assistant'))continue;var tx=typeof cm.text==='string'?cm.text:'';if(!tx&&Array.isArray(cm.content)){for(var q=0;q<cm.content.length;q++){var bl=cm.content[q];if(bl&&bl.type==='text'&&typeof bl.text==='string')tx+=bl.text}}
-var fc=(Array.isArray(cm.attachments)?cm.attachments.length:0)+(Array.isArray(cm.files)?cm.files.length:0);if(!tx&&!fc)continue;r.files+=fc;r.msgs++;n2++;if(cm.sender==='human')r.user++;else r.asst++;r.chars+=tx.length;r.bytes+=utf8len(tx);
-var ct=cm.created_at?Date.parse(cm.created_at)/1000:NaN;if(ct===ct){if(ct<r.tmin)r.tmin=ct;if(ct>r.tmax)r.tmax=ct;days[dayKey(ct)]=1}}
-r.per.push({title:typeof cv.name==='string'?cv.name:'',n:n2});continue}
-if(!cv||typeof cv!=='object'||!cv.mapping||typeof cv.mapping!=='object')continue;r.prov=r.prov||'ChatGPT';r.chats++;var n=0;
-for(var id in cv.mapping){var node=cv.mapping[id],m=node&&node.message;if(!m)continue;var role=m.author&&m.author.role;if(role!=='user'&&role!=='assistant')continue;
-if(m.metadata&&m.metadata.is_visually_hidden_from_conversation)continue;
-var o=textOf(m.content);r.extra+=o.x;if(!o.t&&!o.x)continue;r.msgs++;n++;if(role==='user')r.user++;else r.asst++;r.chars+=o.t.length;r.bytes+=utf8len(o.t);
-var t=typeof m.create_time==='number'?m.create_time:(typeof cv.create_time==='number'?cv.create_time:null);
-if(t){if(t<r.tmin)r.tmin=t;if(t>r.tmax)r.tmax=t;days[dayKey(t)]=1}}
-r.per.push({title:typeof cv.title==='string'?cv.title:'',n:n})}
-r.activeDays=Object.keys(days).length;return r}
-function fmtN(n){return Math.round(n).toLocaleString('ru-RU')}
-function fmtMB(b){var mb=b/1048576;return(mb<10?mb.toFixed(1).replace('.',','):fmtN(mb))+' МБ'}
-function fmtD(t){var d=new Date(t*1000);return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+d.getFullYear()}
-var cv=document.getElementById('card'),ctx=cv.getContext('2d'),dl=document.getElementById('dl'),st=document.getElementById('status');
-function wrap(text,x,y,w,lh){var words=text.split(' '),line='';for(var i=0;i<words.length;i++){var test=line?line+' '+words[i]:words[i];if(ctx.measureText(test).width>w&&line){ctx.fillText(line,x,y);y+=lh;line=words[i]}else line=test}ctx.fillText(line,x,y);return y+lh}
-function draw(o){
-var W=1080,H=1350,f='system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
-ctx.fillStyle='#161615';ctx.fillRect(0,0,W,H);ctx.fillStyle='#ffe600';ctx.fillRect(0,0,W,16);
-ctx.fillStyle='#eceae4';ctx.textBaseline='alphabetic';
-ctx.font='500 44px '+f;ctx.fillText('Вскрытие зависимости от ИИ',70,120);
-ctx.font='700 190px '+f;var size=190;while(ctx.measureText(o.big).width>W-140&&size>60){size-=10;ctx.font='700 '+size+'px '+f}
-ctx.fillStyle='#ffe600';ctx.fillText(o.big,70,400);
-ctx.fillStyle='#a6a49c';ctx.font='500 40px '+f;var y=wrap(o.label,70,470,W-140,52);
-ctx.strokeStyle='#3a3a37';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(70,y+10);ctx.lineTo(W-70,y+10);ctx.stroke();
-y+=90;
-for(var i=0;i<o.rows.length;i++){ctx.fillStyle='#eceae4';ctx.font='700 80px '+f;ctx.fillText(o.rows[i][0],70,y);ctx.fillStyle='#a6a49c';ctx.font='500 34px '+f;ctx.fillText(o.rows[i][1],70,y+48);y+=150}
-ctx.fillStyle='#a6a49c';ctx.font='500 32px '+f;if(o.line)ctx.fillText(o.line,70,H-170);
-ctx.fillText(o.foot,70,H-110);ctx.fillStyle='#eceae4';ctx.font='700 36px '+f;ctx.fillText('xtrel.github.io/tools/autopsy/',70,H-55);
-dl.disabled=false}
-function fromStats(s){
-var months=s.tmax>s.tmin?(s.tmax-s.tmin)/86400/30.44:0,rows=[[fmtN(s.chats),'чатов'],[fmtN(s.msgs),'сообщений'],[fmtN(s.chars/1800),'страниц по 1800 знаков'],[s.activeDays?fmtN(s.msgs/s.activeDays):'0','сообщений в активный день']];if(s.files)rows[3]=[fmtN(s.files),'вложений и файлов в чатах'];
-draw({big:fmtMB(s.bytes),label:'текста переписки в архиве '+(s.prov||'ИИ'),rows:rows.slice(0,3).concat(rows.slice(3)).slice(0,4),line:s.tmax>s.tmin?'с '+fmtD(s.tmin)+' по '+fmtD(s.tmax)+', около '+fmtN(months)+' мес.':'',foot:'Посчитано в браузере. Названий чатов здесь нет.'})}
-function draft(s){var top=s.per.slice().sort(function(a,b){return b.n-a.n}).slice(0,10).filter(function(p){return p.title}),pv=document.getElementById('priv');
-if(!top.length){pv.hidden=true;return}
-document.getElementById('draft').value='Возможные проекты для паспорта переезда (чаты с наибольшим числом сообщений, выбор за вами)\n'+top.map(function(p,i){return(i+1)+'. '+p.title+', сообщений '+p.n}).join('\n');pv.hidden=false}
-function readAll(files){
-var list=[].slice.call(files);for(var i=0;i<list.length;i++){if(/\.zip$/i.test(list[i].name)){st.textContent='Это ZIP. Распакуйте его и выберите файл conversations.json.';return}}
-st.textContent='Читаю файл, это может занять время.';var all=[],size=0,bad=0,left=list.length;
-list.forEach(function(f){size+=f.size;f.text().then(function(t){try{var j=JSON.parse(t);if(Array.isArray(j))all=all.concat(j);else bad++}catch(e){bad++}}).catch(function(){bad++}).then(function(){if(--left)return;finish(all,size,bad)})})}
-function finish(all,size,bad){
-var s=computeStats(all);
-if(!s.chats||!s.msgs){st.textContent='Структура файла не распознана, посчитан только размер.';document.getElementById('priv').hidden=true;draw({big:fmtMB(size),label:'размер файла переписки',rows:[['?','чатов не удалось посчитать']],line:'',foot:'Посчитано в браузере. Названий чатов здесь нет.'});return}
-st.textContent='Готово. Чатов '+fmtN(s.chats)+', сообщений '+fmtN(s.msgs)+(bad?'. Часть файлов прочитать не удалось.':'.');fromStats(s);draft(s)}
-var drop=document.getElementById('drop'),inp=document.getElementById('file');
-inp.addEventListener('change',function(){if(inp.files.length)readAll(inp.files)});
-['dragenter','dragover'].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.add('over')})});
-['dragleave','drop'].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.remove('over')})});
-drop.addEventListener('drop',function(ev){if(ev.dataTransfer&&ev.dataTransfer.files.length)readAll(ev.dataTransfer.files)});
-var h=document.getElementById('h'),m=document.getElementById('m');
-h.oninput=function(){document.getElementById('hOut').textContent=h.value.replace('.',',')};m.oninput=function(){document.getElementById('mOut').textContent=m.value};
-document.getElementById('est').onclick=function(){var hv=parseFloat(h.value),mv=parseInt(m.value,10),p=document.getElementById('p').checked;
-st.textContent='';draw({big:'около '+fmtN(hv*30.44*mv)+' ч',label:'оценка по ответам на странице, не измерение',rows:[[h.value.replace('.',',')+' ч','в день'],[mv+' мес.','срок работы с ИИ'],[p?'да':'нет','промпты хранятся отдельно']],line:'',foot:'Оценка. Реальные числа даёт архив.'})};
-document.getElementById('dl').onclick=function(){cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='autopsy-card.png';document.body.appendChild(a);a.click();a.remove()})};
-document.getElementById('copy').onclick=function(){var d=document.getElementById('draft');d.select();try{document.execCommand('copy')}catch(e){}};
-draw({big:'0,0 МБ',label:'пример, пока не выбран файл',rows:[['0','чатов'],['0','сообщений'],['0','страниц по 1800 знаков'],['0','сообщений в активный день']],line:'',foot:'Выберите архив или нажмите Оценить.'});dl.disabled=true;
-window.__autopsy={computeStats:computeStats};
-})();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>tools by XtReL</title>
+<style>:root{color-scheme:light dark;--bg:light-dark(#fff,#151514);--ink:light-dark(#111,#eceae4);--mute:light-dark(#5d5d58,#a6a49c);--line:light-dark(#c4c4bf,#3a3a37);--acc:#ffe600}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:clamp(28px,6vw,72px) 20px}h1{font-size:clamp(30px,5vw,46px);line-height:1.08;font-weight:600;margin:0 0 12px}
+.lead{color:var(--mute);margin:0 0 32px}.tag{display:inline-block;background:var(--acc);color:#111;font-weight:700;font-size:14px;padding:4px 10px;border-radius:5px;margin-bottom:18px}
+article{border-top:1px solid var(--line);padding:22px 0}h2{font-size:20px;margin:0 0 6px}p{margin:0 0 10px}a{color:inherit}
+.links a{display:inline-block;margin-right:16px;min-height:44px;line-height:44px;font-weight:600}footer{border-top:1px solid var(--line);padding-top:18px;color:var(--mute);font-size:15px}</style></head>
+<body><main>
+<span class="tag">requests open</span>
+<h1>Small tools built from what people keep asking for</h1>
+<p class="lead">Each one opens or runs without sign up, and nothing you type leaves your browser.</p>
+<article><h2>Project passport</h2><p>Packs what a new AI model must know about your project, as a file for a fresh chat or as AGENTS.md for Codex, plus three questions to check it understood.</p>
+<div class="links"><a href="passport/en/">Open in English</a><a href="passport/">Открыть по-русски</a></div></article>
+<article><h2>AI account emergency kit</h2><p>Export your Claude or ChatGPT data and prepare your project files for a move.</p><div class="links"><a href="emergency/" lang="ru">Аварийный набор на русском</a></div></article>
+<article><h2>AI lock-in autopsy</h2><p>Drop your ChatGPT or Claude export and see how much of your work sits with one provider. Counts only, in your browser.</p><div class="links"><a href="autopsy/" lang="ru">Вскрытие зависимости от ИИ на русском</a></div></article>
+<footer>Keep running into the same problem? <a href="https://github.com/XtReL/tools/issues">Open an issue</a> and describe it. Code on <a href="https://github.com/XtReL/tools">GitHub</a>, MIT license.</footer>
+</main></body></html>
