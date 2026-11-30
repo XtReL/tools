@@ -5,6 +5,7 @@ This repository is a set of small standalone tools. Read this before reusing or 
 ## What is here
 - `passport/` Project passport. Russian page `index.html`, English page `en/index.html`. It turns a project description into a file for a new chat or an `AGENTS.md` for Codex. Sample output is in `passport/examples/AGENTS.md`.
 - `emergency/` AI account emergency kit, Russian page. Steps for exporting Claude and ChatGPT data, each step linked to the vendor help page.
+- `autopsy/` AI lock-in autopsy, Russian page. Reads a ChatGPT or Claude `conversations.json` in the browser and draws a card with counts only. Chat titles stay on screen and never reach the card.
 - `index.html` Catalog served at https://xtrel.github.io/tools/
 
 ## How the tools are built
