@@ -40,7 +40,7 @@ details{border-top:1px solid var(--line);padding:14px 0}summary{cursor:pointer;f
 <section><h2>Карточка</h2>
 <p>На карточке только числа. Названий чатов и текстов в ней нет.</p>
 <canvas id="card" width="1080" height="1350" role="img" aria-label="Карточка с посчитанными числами"></canvas>
-<button id="dl" type="button" disabled>Скачать PNG</button></section>
+<button id="dl" type="button" disabled>Скачать PNG</button> <button id="lRu" class="quiet" type="button">Карточка по-русски</button> <button id="lEn" class="quiet" type="button">Card in English</button></section>
 <details id="priv" hidden><summary>Что видно только вам, на карточку не попадает</summary>
 <p>Чаты с наибольшим числом сообщений. Возможно, это ваши рабочие проекты. Список собран на этой странице и никуда не уходит, выбор остаётся за вами.</p>
 <textarea id="draft" readonly aria-label="Черновик списка проектов"></textarea>
@@ -70,16 +70,18 @@ var t=typeof m.create_time==='number'?m.create_time:(typeof cv.create_time==='nu
 if(t){if(t<r.tmin)r.tmin=t;if(t>r.tmax)r.tmax=t;days[dayKey(t)]=1}}
 r.per.push({title:typeof cv.title==='string'?cv.title:'',n:n})}
 r.activeDays=Object.keys(days).length;return r}
-function fmtN(n){return Math.round(n).toLocaleString('ru-RU')}
-function fmtMB(b){var mb=b/1048576;return(mb<10?mb.toFixed(1).replace('.',','):fmtN(mb))+' МБ'}
-function fmtD(t){var d=new Date(t*1000);return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+d.getFullYear()}
+var lang='ru',redo=null;
+function T(r,e){return lang==='en'?e:r}
+function fmtN(n){return Math.round(n).toLocaleString(lang==='en'?'en-US':'ru-RU')}
+function fmtMB(b){var mb=b/1048576;return(mb<10?mb.toFixed(1).replace('.',lang==='en'?'.':','):fmtN(mb))+T(' МБ',' MB')}
+function fmtD(t){var d=new Date(t*1000),dd=('0'+d.getDate()).slice(-2),mm=('0'+(d.getMonth()+1)).slice(-2);return lang==='en'?d.getFullYear()+'-'+mm+'-'+dd:dd+'.'+mm+'.'+d.getFullYear()}
 var cv=document.getElementById('card'),ctx=cv.getContext('2d'),dl=document.getElementById('dl'),st=document.getElementById('status');
 function wrap(text,x,y,w,lh){var words=text.split(' '),line='';for(var i=0;i<words.length;i++){var test=line?line+' '+words[i]:words[i];if(ctx.measureText(test).width>w&&line){ctx.fillText(line,x,y);y+=lh;line=words[i]}else line=test}ctx.fillText(line,x,y);return y+lh}
 function draw(o){
 var W=1080,H=1350,f='system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
 ctx.fillStyle='#161615';ctx.fillRect(0,0,W,H);ctx.fillStyle='#ffe600';ctx.fillRect(0,0,W,16);
 ctx.fillStyle='#eceae4';ctx.textBaseline='alphabetic';
-ctx.font='500 44px '+f;ctx.fillText('Вскрытие зависимости от ИИ',70,120);
+ctx.font='500 44px '+f;ctx.fillText(T('Вскрытие зависимости от ИИ','AI lock-in autopsy'),70,120);
 ctx.font='700 190px '+f;var size=190;while(ctx.measureText(o.big).width>W-140&&size>60){size-=10;ctx.font='700 '+size+'px '+f}
 ctx.fillStyle='#ffe600';ctx.fillText(o.big,70,400);
 ctx.fillStyle='#a6a49c';ctx.font='500 40px '+f;var y=wrap(o.label,70,470,W-140,52);
@@ -89,10 +91,10 @@ for(var i=0;i<o.rows.length;i++){ctx.fillStyle='#eceae4';ctx.font='700 80px '+f;
 ctx.fillStyle='#a6a49c';ctx.font='500 32px '+f;if(o.line)ctx.fillText(o.line,70,H-130);
 if(o.foot)ctx.fillText(o.foot,70,H-190);ctx.fillStyle='#eceae4';ctx.font='700 36px '+f;ctx.fillText('xtrel.github.io/tools/autopsy/',70,H-55);
 dl.disabled=false}
-function fromStats(s){
+function fromStats(s){redo=function(){fromStats(s)};
 var span=s.tmax>s.tmin?Math.round((new Date(s.tmax*1000).setHours(0,0,0,0)-new Date(s.tmin*1000).setHours(0,0,0,0))/86400000)+1:0,
-rows=[[fmtN(s.chats),'чатов'],[fmtN(s.msgs),'сообщений'],[fmtMB(s.bytes),'видимого текста'],s.files?[fmtN(s.files),'файлов в сообщениях']:[s.activeDays?fmtN(s.msgs/s.activeDays):'0','сообщений в активный день']];
-draw({big:fmtN(s.chars/1800),label:'страниц переписки с '+(s.prov||'ИИ')+' (1800 знаков)',rows:rows,line:span?'Активных дней '+fmtN(s.activeDays)+' из '+fmtN(span)+', с '+fmtD(s.tmin)+' по '+fmtD(s.tmax):'',foot:''})}
+rows=[[fmtN(s.chats),T('чатов','chats')],[fmtN(s.msgs),T('сообщений','messages')],[fmtMB(s.bytes),T('видимого текста','of visible text')],s.files?[fmtN(s.files),T('файлов в сообщениях','files in messages')]:[s.activeDays?fmtN(s.msgs/s.activeDays):'0',T('сообщений в активный день','messages per active day')]];
+draw({big:fmtN(s.chars/1800),label:T('страниц переписки с '+(s.prov||'ИИ')+' (1800 знаков)','pages of chat with '+(s.prov||'AI')+' (1,800 chars)'),rows:rows,line:span?T('Активных дней '+fmtN(s.activeDays)+' из '+fmtN(span)+', с '+fmtD(s.tmin)+' по '+fmtD(s.tmax),'Active days '+fmtN(s.activeDays)+' of '+fmtN(span)+', '+fmtD(s.tmin)+' to '+fmtD(s.tmax)):'',foot:''})}
 function draft(s){var top=s.per.slice().sort(function(a,b){return b.n-a.n}).slice(0,10).filter(function(p){return p.title}),pv=document.getElementById('priv');
 if(!top.length){pv.hidden=true;return}
 document.getElementById('draft').value='Возможные проекты для паспорта переезда (чаты с наибольшим числом сообщений, выбор за вами)\n'+top.map(function(p,i){return(i+1)+'. '+p.title+', сообщений '+p.n}).join('\n');pv.hidden=false}
@@ -102,7 +104,7 @@ st.textContent='Читаю файл, это может занять время.'
 list.forEach(function(f){size+=f.size;f.text().then(function(t){try{var j=JSON.parse(t);if(Array.isArray(j))all=all.concat(j);else bad++}catch(e){bad++}}).catch(function(){bad++}).then(function(){if(--left)return;finish(all,size,bad)})})}
 function finish(all,size,bad){
 var s=computeStats(all);
-if(!s.chats||!s.msgs){st.textContent='Структура файла не распознана, посчитан только размер.';document.getElementById('priv').hidden=true;draw({big:fmtMB(size),label:'размер файла переписки',rows:[['?','чатов не удалось посчитать']],line:'',foot:''});return}
+if(!s.chats||!s.msgs){st.textContent='Структура файла не распознана, посчитан только размер.';document.getElementById('priv').hidden=true;redo=function(){draw({big:fmtMB(size),label:T('размер файла переписки','size of the conversation file'),rows:[['?',T('чатов не удалось посчитать','chats could not be counted')]],line:'',foot:''})};redo();return}
 st.textContent='Готово. Чатов '+fmtN(s.chats)+', сообщений '+fmtN(s.msgs)+(bad?'. Часть файлов прочитать не удалось.':'.');fromStats(s);draft(s)}
 var drop=document.getElementById('drop'),inp=document.getElementById('file');
 inp.addEventListener('change',function(){if(inp.files.length)readAll(inp.files)});
@@ -112,10 +114,11 @@ drop.addEventListener('drop',function(ev){if(ev.dataTransfer&&ev.dataTransfer.fi
 var h=document.getElementById('h'),m=document.getElementById('m');
 h.oninput=function(){document.getElementById('hOut').textContent=h.value.replace('.',',')};m.oninput=function(){document.getElementById('mOut').textContent=m.value};
 document.getElementById('est').onclick=function(){var hv=parseFloat(h.value),mv=parseInt(m.value,10),p=document.getElementById('p').checked;
-st.textContent='';draw({big:'около '+fmtN(hv*30.44*mv)+' ч',label:'оценка по ответам на странице, не измерение',rows:[[h.value.replace('.',',')+' ч','в день'],[mv+' мес.','срок работы с ИИ'],[p?'да':'нет','промпты хранятся отдельно']],line:'',foot:'Оценка. Реальные числа даёт архив.'})};
+st.textContent='';redo=function(){draw({big:T('около ','about ')+fmtN(hv*30.44*mv)+T(' ч',' h'),label:T('оценка по ответам на странице, не измерение','estimate from the sliders, not a measurement'),rows:[[h.value.replace('.',lang==='en'?'.':',')+T(' ч',' h'),T('в день','per day')],[mv+T(' мес.',' mo'),T('срок работы с ИИ','time working with AI')],[p?T('да','yes'):T('нет','no'),T('промпты хранятся отдельно','prompts stored separately')]],line:'',foot:T('Оценка. Реальные числа даёт архив.','Estimate. The archive gives real numbers.')})};redo()};
+document.getElementById('lRu').onclick=function(){lang='ru';if(redo)redo()};document.getElementById('lEn').onclick=function(){lang='en';if(redo)redo()};
 document.getElementById('dl').onclick=function(){cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='autopsy-card.png';document.body.appendChild(a);a.click();a.remove()})};
 document.getElementById('copy').onclick=function(){var d=document.getElementById('draft');d.select();try{document.execCommand('copy')}catch(e){}};
-draw({big:'0,0 МБ',label:'пример, пока не выбран файл',rows:[['0','чатов'],['0','сообщений'],['0','страниц по 1800 знаков'],['0','сообщений в активный день']],line:'',foot:'Выберите архив или нажмите Оценить.'});dl.disabled=true;
+redo=function(){draw({big:T('0,0 МБ','0.0 MB'),label:T('пример, пока не выбран файл','example until a file is chosen'),rows:[['0',T('чатов','chats')],['0',T('сообщений','messages')],['0',T('страниц по 1800 знаков','pages of 1,800 characters')],['0',T('сообщений в активный день','messages per active day')]],line:'',foot:T('Выберите архив или нажмите Оценить.','Choose an archive or press Estimate.')});dl.disabled=true};redo();
 window.__autopsy={computeStats:computeStats,fromStats:fromStats};
 })();
 </script></body></html>
