@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Паспорт переезда проекта</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  спокойный рабочий инструмент, без рекламы
+   IDEA   бирка на коробке при переезде, проект упакован и подписан
+   PICTURE сама форма и живой файл рядом, он и есть результат
+   COLOUR and TYPE белый, чёрный, бетон, жёлтый только на главной кнопке, Hanken Grotesk
+   LAYOUT  слева форма, справа файл, на телефоне друг под другом
+   r2  второй выход, AGENTS.md для папки проекта Codex и первое сообщение с вопросами */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111,#eceae4);--mute:light-dark(#5d5d58,#a6a49c);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(#c4c4bf,#3a3a37);--field:light-dark(#fff,#222220);--acc:#ffe600;--ok:light-dark(#1d6b3a,#7fd39b);--bad:light-dark(#a32a1c,#ff9c8c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1320px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;font-weight:500;margin:0 0 10px;text-wrap:balance;max-width:20ch}
+.lead{color:var(--mute);max-width:62ch;margin:0}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start;margin-top:28px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:18px 0 22px}
+legend{font-weight:700;font-size:17px;padding:0 0 4px}
+.hint{color:var(--mute);font-size:14px;margin:0 0 10px}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input,textarea,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-height:44px}
+textarea{min-height:76px;resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 172px 44px;gap:8px;margin-bottom:8px}
+.row.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
+@media(max-width:520px){.row,.row.two{grid-template-columns:minmax(0,1fr) 44px}.row select,.row.two input:nth-child(2){grid-column:1}}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.x{padding:0;width:44px;border-color:var(--line);color:var(--mute)}
+button.main{background:var(--acc);color:#111;border-color:#111;font-weight:700}
+.add{border-style:dashed;border-color:var(--line);color:var(--mute)}
+.tag{position:sticky;top:16px;background:var(--plane);border-radius:10px;padding:18px;box-shadow:0 1px 0 var(--line)}
+@media(max-width:860px){.tag{position:static}}
+.tag h2{font-size:17px;margin:0 0 4px;font-weight:700}
+.tag .hint{margin-bottom:12px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+pre{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:14px;margin:0;max-height:460px;overflow:auto;white-space:pre-wrap;font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.note{font-size:13px;color:var(--mute);margin-top:8px;min-height:1.4em}
+.steps{margin:0 0 12px;padding-left:1.3em;font-size:14px}
+.steps li{margin:2px 0}
+code{font:13.5px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+#first{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.check{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+.q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.q small{display:block;color:var(--mute)}
+.yn{display:flex;gap:6px}.yn button{min-width:64px}
+.yn button[aria-pressed=true].y{background:var(--ok);color:var(--bg);border-color:var(--ok)}
+.yn button[aria-pressed=true].n{background:var(--bad);color:var(--bg);border-color:var(--bad)}
+.verdict{margin-top:12px;font-weight:500}
+.sample{font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:no-preference){.tag{transition:box-shadow .2s}.tag.flash{box-shadow:0 0 0 3px var(--acc)}}
+</style>
+</head>
+<body>
+<main class="band">
+  <h1>Паспорт переезда проекта на другую модель</h1>
+  <p class="lead">Заполните, что новая модель должна знать о проекте. Готовый текст можно вставить в новый чат или положить в папку проекта файлом AGENTS.md, его Codex читает перед каждой задачей. Затем проверьте тремя вопросами, поняла ли модель. Всё остаётся в вашем браузере, никуда не отправляется.</p>
+  <p class="sample" id="sampleNote">Поля заполнены примером, чтобы было видно, как выглядит результат. Кнопка "очистить" внизу формы.</p>
+
+  <div class="grid">
+    <form id="f" autocomplete="off">
+      <fieldset>
+        <legend>Проект</legend>
+        <label for="name">Название</label><input id="name">
+        <label for="what">Что это и для кого, два или три предложения</label><textarea id="what"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend>Решения</legend>
+        <p class="hint">Что уже решено и почему. Без причины модель решит заново и иначе.</p>
+        <div id="dec"></div>
+        <button type="button" class="add" data-add="dec">добавить решение</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Ограничения</legend>
+        <p class="hint">Чего делать нельзя, чем пользоваться нельзя, что не трогать.</p>
+        <textarea id="lim"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend>Состояние</legend>
+        <p class="hint">Что сделано. У каждого пункта пометка, иначе обещание читается как факт.</p>
+        <div id="st"></div>
+        <button type="button" class="add" data-add="st">добавить пункт</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Следующий шаг</legend>
+        <textarea id="next"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend>Три контрольных вопроса</legend>
+        <p class="hint">Ответы знаете вы. Модели уходят только вопросы, ваши ответы остаются здесь для проверки.</p>
+        <div id="qs"></div>
+      </fieldset>
+
+      <div class="acts"><button type="button" id="clear">очистить</button></div>
+    </form>
+
+    <aside class="tag" id="tag" aria-live="polite">
+      <div class="seg" role="group" aria-label="Куда переносите">
+        <button type="button" data-mode="chat" aria-pressed="true">в новый чат</button>
+        <button type="button" data-mode="agents" aria-pressed="false">в папку проекта для Codex</button>
+      </div>
+      <h2 id="outTitle">Файл для нового чата</h2>
+      <p class="hint" id="hintChat">Вставьте его первым сообщением. Модель прочитает и ответит на вопросы, работу не начнёт.</p>
+      <ol class="steps" id="hintAgents" hidden>
+        <li>Скопируйте текст и сохраните его в корне папки проекта под именем <code>AGENTS.md</code>, ровно так, заглавными буквами.</li>
+        <li>Откройте эту папку в Codex, в VS Code или в терминале.</li>
+        <li>Отправьте первое сообщение из блока ниже и сверьте ответы.</li>
+      </ol>
+      <pre id="out"></pre>
+      <div class="acts">
+        <button type="button" class="main" id="copy">скопировать файл</button>
+      </div>
+      <div class="note" id="note"></div>
+
+      <div id="first" hidden>
+        <h2>Первое сообщение в Codex</h2>
+        <p class="hint">AGENTS.md Codex читает перед каждой задачей, поэтому вопросы лежат здесь, а не в файле.</p>
+        <pre id="firstOut"></pre>
+        <div class="acts"><button type="button" id="copyFirst">скопировать сообщение</button></div>
+        <div class="note" id="note2"></div>
+      </div>
+
+      <div class="check">
+        <h2>Проверка ответов модели</h2>
+        <p class="hint">Сравните её ответы со своими и отметьте.</p>
+        <div id="chk"></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+{
+const KEY='pasport-pereezda-v1';
+const ST=['подтверждено','заявлено','не проверено'];
+const SAMPLE={
+  name:'Бот записи в салон',
+  what:'Telegram бот, через который клиенты салона записываются к мастеру. Пользуются администратор и около 300 клиентов.',
+  dec:[{t:'Запись хранится в Google Таблице',w:'администратор правит её сама, базу данных не просила'},{t:'Напоминание за 3 часа, не за сутки',w:'за сутки клиенты забывают и не приходят'}],
+  lim:'Не менять формат таблицы, по ней считают зарплату мастерам. Платных сервисов не подключать.',
+  st:[{t:'Запись и отмена работают',s:0},{t:'Владелица обещала дать доступ к Instagram для заявок оттуда',s:1},{t:'Напоминания после переноса сервера',s:2}],
+  next:'Подключить заявки из Instagram после того, как придёт доступ.',
+  qs:[{q:'Почему запись не в базе данных?',a:'администратор правит таблицу сама'},{q:'Можно ли уже делать заявки из Instagram?',a:'нет, доступ только обещан'},{q:'Что сделать первым после переезда?',a:'проверить напоминания после переноса сервера'}]
+};
+const EMPTY={name:'',what:'',dec:[{t:'',w:''}],lim:'',st:[{t:'',s:0}],next:'',qs:[{q:'',a:''},{q:'',a:''},{q:'',a:''}]};
+let d,marks=[null,null,null],isSample=true,mode='chat';
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.d){d=s.d;isSample=!!s.sample;if(s.mode==='agents')mode='agents'}}catch(e){}
+if(!d)d=JSON.parse(JSON.stringify(SAMPLE));
+
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function rows(){
+  $('dec').innerHTML=d.dec.map((r,i)=>`<div class="row two"><input aria-label="Решение ${i+1}" data-k="dec" data-i="${i}" data-f="t" placeholder="что решено" value="${esc(r.t)}"><input aria-label="Причина ${i+1}" data-k="dec" data-i="${i}" data-f="w" placeholder="почему" value="${esc(r.w)}"><button type="button" class="x" data-del="dec" data-i="${i}" aria-label="Убрать">×</button></div>`).join('');
+  $('st').innerHTML=d.st.map((r,i)=>`<div class="row"><input aria-label="Пункт ${i+1}" data-k="st" data-i="${i}" data-f="t" placeholder="что сделано" value="${esc(r.t)}"><select aria-label="Пометка ${i+1}" data-k="st" data-i="${i}" data-f="s">${ST.map((s,j)=>`<option value="${j}"${+r.s===j?' selected':''}>${s}</option>`).join('')}</select><button type="button" class="x" data-del="st" data-i="${i}" aria-label="Убрать">×</button></div>`).join('');
+  $('qs').innerHTML=d.qs.map((r,i)=>`<div class="row two"><input aria-label="Вопрос ${i+1}" data-k="qs" data-i="${i}" data-f="q" placeholder="вопрос ${i+1}" value="${esc(r.q)}"><input aria-label="Ваш ответ ${i+1}" data-k="qs" data-i="${i}" data-f="a" placeholder="ваш ответ" value="${esc(r.a)}"><span></span></div>`).join('');
+  ['name','what','lim','next'].forEach(k=>$(k).value=d[k]);
+}
+
+function core(L){
+  if(d.what)L.push('## Что это и для кого',d.what,'');
+  const dec=d.dec.filter(r=>r.t);
+  if(dec.length){L.push('## Решения, которые уже приняты');dec.forEach(r=>L.push('- '+r.t+(r.w?' (почему: '+r.w+')':'')));L.push('Эти решения не пересматривай без прямой просьбы.','')}
+  if(d.lim)L.push('## Ограничения',d.lim,'');
+  const st=d.st.filter(r=>r.t);
+  if(st.length){L.push('## Состояние');st.forEach(r=>L.push('- ['+ST[+r.s]+'] '+r.t));L.push('Пометка "заявлено" значит обещано, но не сделано. "Не проверено" значит неизвестно, работает ли.','')}
+  if(d.next)L.push('## Следующий шаг',d.next,'');
+}
+const qlist=()=>d.qs.filter(r=>r.q).map((r,i)=>(i+1)+'. '+r.q);
+
+function buildChat(){
+  const L=['# Проект: '+(d.name||'без названия'),''];
+  L.push('Ты продолжаешь работу над проектом, который вёлся в другой модели. Прочитай всё ниже. Работу пока не начинай. Сначала ответь на три вопроса в конце, коротко, только по этому файлу. Если ответа в файле нет, так и напиши.','');
+  core(L);
+  const q=qlist();
+  if(q.length)L.push('## Контрольные вопросы',...q);
+  return L.join('\n').trim();
+}
+
+function buildAgents(){
+  const L=['# AGENTS.md','','Проект: '+(d.name||'без названия')+'. Его вели в другой модели и перенесли сюда. Ниже то, что нужно знать перед любой задачей в этой папке.',''];
+  core(L);
+  L.push('## Как работать с этим файлом');
+  L.push('- Если задача опирается на пункт с пометкой "заявлено" или "не проверено", сначала скажи об этом и не считай его сделанным.');
+  L.push('- Когда пункт сделан и проверен, предложи правку раздела "Состояние" в этом файле.');
+  L.push('- Прямая просьба в чате важнее этого файла. Если она противоречит решению выше, переспроси.');
+  return L.join('\n').trim();
+}
+
+function buildFirst(){
+  const q=qlist();
+  const L=['Прочитай AGENTS.md в корне проекта. Работу пока не начинай. Ответь коротко, только по этому файлу. Если ответа в файле нет, так и напиши.'];
+  if(q.length)L.push('',...q);
+  return L.join('\n');
+}
+
+function verdict(){
+  const q=d.qs.map((r,i)=>({...r,i})).filter(r=>r.q);
+  $('chk').innerHTML=q.length?q.map(r=>`<div class="q"><div>${esc(r.q)}<small>ваш ответ: ${esc(r.a||'не указан')}</small></div><div class="yn"><button type="button" class="y" data-m="${r.i}" data-v="1" aria-pressed="${marks[r.i]===1}">верно</button><button type="button" class="n" data-m="${r.i}" data-v="0" aria-pressed="${marks[r.i]===0}">нет</button></div></div>`).join(''):'<p class="hint">Добавьте вопросы в форме.</p>';
+  const done=q.filter(r=>marks[r.i]!==null);
+  const ok=done.filter(r=>marks[r.i]===1).length;
+  let v='';
+  if(q.length&&done.length===q.length){
+    const fix=mode==='agents'?'Допишите в AGENTS.md то, о чём был неверный ответ, откройте новую сессию Codex и задайте вопрос снова.':'Допишите в файл то, о чём был неверный ответ, и задайте вопрос снова в новом чате.';
+    v=ok===q.length?`${ok} из ${q.length}. Модель поняла проект, можно работать.`:`${ok} из ${q.length}. ${fix} Частая причина в смешанных пометках, когда обещанное записано как сделанное.`;
+  }
+  $('verdict').textContent=v;
+}
+
+function render(){
+  const a=mode==='agents';
+  $('out').textContent=a?buildAgents():buildChat();
+  $('firstOut').textContent=buildFirst();
+  $('first').hidden=!a;$('hintAgents').hidden=!a;$('hintChat').hidden=a;
+  $('outTitle').textContent=a?'Файл AGENTS.md':'Файл для нового чата';
+  $('copy').textContent=a?'скопировать AGENTS.md':'скопировать файл';
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+  $('sampleNote').hidden=!isSample;verdict();save();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({d,sample:isSample,mode}))}catch(e){}}
+
+async function copyText(pre,note,okMsg){
+  try{await navigator.clipboard.writeText(pre.textContent);note.textContent=okMsg;$('tag').classList.add('flash');setTimeout(()=>$('tag').classList.remove('flash'),600)}
+  catch(e){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r);note.textContent='Текст выделен, скопируйте его вручную.'}
+}
+
+$('f').addEventListener('input',e=>{
+  const t=e.target,k=t.dataset.k;isSample=false;
+  if(k)d[k][+t.dataset.i][t.dataset.f]=t.dataset.f==='s'?+t.value:t.value;
+  else if(t.id in d)d[t.id]=t.value;
+  if(k==='qs')marks[+t.dataset.i]=null;
+  render();
+});
+$('f').addEventListener('click',e=>{
+  const a=e.target.dataset.add,del=e.target.dataset.del;
+  if(a){d[a].push(a==='st'?{t:'',s:0}:{t:'',w:''});rows();render()}
+  if(del){d[del].splice(+e.target.dataset.i,1);if(!d[del].length)d[del].push(del==='st'?{t:'',s:0}:{t:'',w:''});rows();render()}
+});
+document.querySelector('.seg').addEventListener('click',e=>{const m=e.target.dataset.mode;if(m){mode=m;$('note').textContent='';render()}});
+$('chk').addEventListener('click',e=>{const m=e.target.dataset.m;if(m!==undefined){marks[+m]=+e.target.dataset.v;verdict()}});
+$('clear').addEventListener('click',()=>{d=JSON.parse(JSON.stringify(EMPTY));marks=[null,null,null];isSample=false;rows();render()});
+$('copy').addEventListener('click',()=>copyText($('out'),$('note'),mode==='agents'?'Скопировано. Сохраните в корне папки проекта как AGENTS.md.':'Скопировано. Вставьте первым сообщением в новый чат.'));
+$('copyFirst').addEventListener('click',()=>copyText($('firstOut'),$('note2'),'Скопировано. Отправьте в Codex, когда папка открыта.'));
+rows();render();
+}
+</script>
+</body>
+</html>
