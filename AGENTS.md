@@ -24,5 +24,4 @@ Each page is one self contained HTML file with inline CSS and JavaScript. No bui
 - Every new tool page loads Cloudflare Web Analytics with the same tag and token as the other pages, and the page text honestly describes every request it makes to the network.
 - Facts on the emergency page come only from the vendor help pages it links to. Do not add a fact that can't be traced to one of them.
 - A new tool goes into its own folder with `index.html` and `README.md`, plus a row in the root `README.md` and a card in `index.html`.
-  - Its page loads Cloudflare Web Analytics with the same tag and token as the other pages, and its text honestly describes every request it makes to the network.
 - A direct request from the repository owner overrides this file.

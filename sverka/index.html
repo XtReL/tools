@@ -51,7 +51,7 @@ td.path{word-break:break-all}
 code,.hash{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.8rem;word-break:break-all}
 .st{font-weight:600;white-space:nowrap}
 .st.ok{color:var(--ok)}.st.bad{color:var(--bad)}.st.warn{color:var(--warn)}.st.info{color:var(--info)}
-.hint{color:var(--muted);font-size:.85rem;margin-top:2px}
+.hint{color:var(--muted);font-size:.85rem;margin-top:2px;overflow-wrap:anywhere}
 .err{background:var(--badbg);color:var(--bad);padding:10px 12px;border-radius:8px;margin-top:12px}
 .note{background:var(--infobg);color:var(--text);padding:10px 12px;border-radius:8px;margin-top:12px;font-size:.9rem}
 .tablewrap{overflow-x:auto}
@@ -126,7 +126,7 @@ a{color:var(--accent)}
 
 <footer>
   Идея в том, что слово "загружено" не считается фактом, а совпавший хеш считается. Код страницы открыт, лицензия MIT.
-  Твои файлы никуда не отправляются. Два запроса к API GitHub находят коммит ветки и дерево файлов, третий нужен, только если ветка не указана. Сами файлы берутся с raw.githubusercontent.com по номеру коммита, поэтому кеш не подсунет старую версию. Лимит API без токена 60 запросов в час на адрес. Посещения считает анонимная статистика Cloudflare Web Analytics.
+  Твои файлы никуда не отправляются. При открытии страницы загружается скрипт Cloudflare Web Analytics с static.cloudflareinsights.com, он отправляет в Cloudflare анонимную статистику посещения. При сверке страница делает два запроса к API GitHub (коммит ветки и дерево файлов), третий (сведения о репозитории) только если ветка не указана. Затем по одному запросу к raw.githubusercontent.com на каждый твой файл, найденный в репозитории, по номеру коммита, поэтому кеш не подсунет старую версию. Лимит API без токена 60 запросов в час на адрес.
 </footer>
 </main>
 
