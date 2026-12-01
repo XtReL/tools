@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сверка файлов с GitHub по SHA-256</title>
+<meta name="description" content="Перетащи свои файлы, укажи репозиторий. Страница посчитает SHA-256 у твоих файлов и у файлов из GitHub и покажет, где байты совпали, а где нет. Всё считается в браузере, файлы никуда не уходят.">
+<style>
+:root{
+  --bg:#f6f7f9;--card:#fff;--text:#1b2430;--muted:#5d6b7d;--line:#d6dce5;
+  --accent:#1b3350;--ok:#1d7a46;--okbg:#e5f5ec;--bad:#b3261e;--badbg:#fdeceb;
+  --warn:#8a5a00;--warnbg:#fff4d9;--info:#2a4f8f;--infobg:#e8eefb;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#12161c;--card:#1a2029;--text:#e6ebf2;--muted:#9aa7b8;--line:#2d3745;
+    --accent:#7fa6d9;--ok:#6fd09a;--okbg:#14301f;--bad:#ff8a80;--badbg:#3a1c1a;
+    --warn:#f0c36a;--warnbg:#33290f;--info:#8fb3f0;--infobg:#17263f;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:1.6rem;margin:0 0 4px}
+h2{font-size:1.1rem;margin:0 0 10px}
+.lead{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+input[type=text]{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+.row{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+@media (max-width:640px){.row{grid-template-columns:1fr}}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:28px 12px;text-align:center;color:var(--muted);cursor:pointer}
+.drop.over{border-color:var(--accent);background:var(--infobg);color:var(--text)}
+.drop b{color:var(--text)}
+button{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+@media (prefers-color-scheme:dark){button{color:#0d1117}}
+button.ghost{background:transparent;color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.small{font-size:.85rem;color:var(--muted)}
+.sum{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.pill{padding:4px 10px;border-radius:999px;font-size:.85rem;border:1px solid var(--line)}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.bad{background:var(--badbg);color:var(--bad)}
+.pill.warn{background:var(--warnbg);color:var(--warn)}
+.pill.info{background:var(--infobg);color:var(--info)}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.8rem;color:var(--muted);font-weight:600}
+td.path{word-break:break-all}
+code,.hash{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.8rem;word-break:break-all}
+.st{font-weight:600;white-space:nowrap}
+.st.ok{color:var(--ok)}.st.bad{color:var(--bad)}.st.warn{color:var(--warn)}.st.info{color:var(--info)}
+.hint{color:var(--muted);font-size:.85rem;margin-top:2px}
+.err{background:var(--badbg);color:var(--bad);padding:10px 12px;border-radius:8px;margin-top:12px}
+.note{background:var(--infobg);color:var(--text);padding:10px 12px;border-radius:8px;margin-top:12px;font-size:.9rem}
+.tablewrap{overflow-x:auto}
+footer{color:var(--muted);font-size:.85rem;margin-top:24px}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<h1>Сверка файлов с GitHub по SHA-256</h1>
+<p class="lead">Агент написал "загрузил", а в репозитории лежит другое? Перетащи свои файлы или папку, укажи репозиторий, и страница покажет по каждому файлу, совпали ли байты. Хеши считаются в браузере. Твои файлы никуда не отправляются, из сети берутся только файлы репозитория с GitHub.</p>
+
+<section class="card">
+  <h2>1. Репозиторий</h2>
+  <div class="row">
+    <div>
+      <label for="repo">Репозиторий (владелец/имя или ссылка)</label>
+      <input id="repo" type="text" placeholder="XtReL/tools" value="XtReL/tools" autocomplete="off">
+    </div>
+    <div>
+      <label for="branch">Ветка (пусто, значит основная)</label>
+      <input id="branch" type="text" placeholder="main" autocomplete="off">
+    </div>
+    <div>
+      <label for="prefix">Папка в репозитории (необязательно)</label>
+      <input id="prefix" type="text" placeholder="autopsy" autocomplete="off">
+    </div>
+  </div>
+  <p class="small" style="margin:10px 0 0">Работает с публичными репозиториями. Для приватных нужен токен, а токены в такую страницу вводить не стоит.</p>
+</section>
+
+<section class="card">
+  <h2>2. Твои файлы</h2>
+  <div class="drop" id="drop" tabindex="0">
+    <div><b>Перетащи сюда файлы или папку</b></div>
+    <div class="small">или нажми, чтобы выбрать файлы</div>
+  </div>
+  <input id="pick" type="file" multiple hidden>
+  <div class="btns">
+    <button id="pickDir" class="ghost" type="button">Выбрать папку</button>
+    <input id="pickDirInput" type="file" webkitdirectory hidden>
+    <button id="clear" class="ghost" type="button">Очистить список</button>
+    <span class="small" id="count">Файлов пока нет</span>
+  </div>
+</section>
+
+<section class="card">
+  <div class="btns" style="margin-top:0">
+    <button id="run" type="button">Сверить</button>
+    <label class="small" style="display:flex;gap:6px;align-items:center;margin:0">
+      <input type="checkbox" id="showRemote"> показать файлы репозитория, которых нет среди моих
+    </label>
+  </div>
+  <div id="msg"></div>
+</section>
+
+<section class="card" id="resCard" hidden>
+  <h2>Результат</h2>
+  <div class="small" id="meta"></div>
+  <div class="sum" id="sum" style="margin-top:10px"></div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Файл</th><th>Статус</th><th>Мой SHA-256</th><th>В репозитории SHA-256</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div class="btns">
+    <button id="copyMd" class="ghost" type="button">Скопировать отчёт</button>
+    <button id="dlJson" class="ghost" type="button">Скачать JSON</button>
+  </div>
+</section>
+
+<footer>
+  Идея в том, что слово "загружено" не считается фактом, а совпавший хеш считается. Код страницы открыт, лицензия MIT.
+  Один запрос к API GitHub читает дерево репозитория, сами файлы берутся с raw.githubusercontent.com по номеру коммита, поэтому кеш не подсунет старую версию. Лимит API без токена 60 запросов в час на адрес.
+</footer>
+</main>
+
+<script>
+/* ===== CORE (без DOM, проверяется в Node) ===== */
+const CORE = (() => {
+  function hex(buf){return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');}
+  async function sha256(bytes){return hex(await crypto.subtle.digest('SHA-256', bytes));}
+
+  function parseRepo(s){
+    s=(s||'').trim().replace(/^https?:\/\/(www\.)?github\.com\//i,'').replace(/\.git$/i,'').replace(/^\/+|\/+$/g,'');
+    const p=s.split('/');
+    if(p.length<2||!p[0]||!p[1]) return null;
+    return {owner:p[0],repo:p[1], tree: p[2]==='tree'? p.slice(3): null};
+  }
+  function cleanPath(p){return (p||'').replace(/\\/g,'/').replace(/^\.?\/+/,'').replace(/\/+$/,'');}
+
+  // "index (2).html" -> "index.html"; "file - копия.txt" не трогаем
+  function stripDupSuffix(name){
+    const m=name.match(/^(.*?)(?: ?\((\d+)\))(\.[^./]+)?$/);
+    return m ? (m[1]+(m[3]||'')) : name;
+  }
+  function base(p){return p.split('/').pop();}
+
+  function isBinary(bytes){
+    const n=Math.min(bytes.length,8000);
+    for(let i=0;i<n;i++) if(bytes[i]===0) return true;
+    return false;
+  }
+  // CRLF -> LF и снятие BOM, только для текста
+  function normEol(bytes){
+    const out=[]; let changed=false;
+    for(let i=0;i<bytes.length;i++){
+      if(bytes[i]===13 && bytes[i+1]===10){changed=true;continue;}
+      out.push(bytes[i]);
+    }
+    return changed? new Uint8Array(out): bytes;
+  }
+  function stripBom(bytes){
+    return (bytes.length>=3&&bytes[0]===0xEF&&bytes[1]===0xBB&&bytes[2]===0xBF)? bytes.subarray(3): bytes;
+  }
+
+  /* Сопоставление: локальные пути -> пути в дереве репозитория.
+     prefix уже применён к дереву (в remoteMap только пути внутри prefix, относительно него). */
+  function match(localPaths, remotePaths){
+    const rset=new Set(remotePaths);
+    const byBase=new Map();
+    for(const r of remotePaths){const b=base(r); if(!byBase.has(b)) byBase.set(b,[]); byBase.get(b).push(r);}
+    const res=new Map(); // local -> {remote, how}
+    const used=new Set();
+    const pending=[];
+    // 1. точное совпадение
+    for(const l of localPaths){ if(rset.has(l)){res.set(l,{remote:l,how:'exact'});used.add(l);} else pending.push(l); }
+    // 2. совпадение по хвосту пути (папка выбрана выше или ниже)
+    const pending2=[];
+    for(const l of pending){
+      let c=remotePaths.filter(r=>!used.has(r)&&(r.endsWith('/'+l)||l.endsWith('/'+r)));
+      // из подходящих берём самый длинный общий хвост, если он один
+      if(c.length>1){
+        const common=r=>r.endsWith('/'+l)? l.length : r.length;
+        const mx=Math.max(...c.map(common));
+        c=c.filter(r=>common(r)===mx);
+      }
+      if(c.length===1){res.set(l,{remote:c[0],how:'tail'});used.add(c[0]);} else pending2.push(l);
+    }
+    // 3. по имени файла, если оно единственное
+    const pending3=[];
+    for(const l of pending2){
+      const c=(byBase.get(base(l))||[]).filter(r=>!used.has(r));
+      if(c.length===1){res.set(l,{remote:c[0],how:'name'});used.add(c[0]);} else pending3.push(l);
+    }
+    // 4. имя с суффиксом (2), (3)
+    for(const l of pending3){
+      const clean=stripDupSuffix(base(l));
+      if(clean!==base(l)){
+        const dir=l.includes('/')? l.slice(0,l.lastIndexOf('/')+1):'';
+        let cand=rset.has(dir+clean)&&!used.has(dir+clean)? [dir+clean]:
+                 (byBase.get(clean)||[]).filter(r=>!used.has(r));
+        if(cand.length===1){res.set(l,{remote:cand[0],how:'dupsuffix'});used.add(cand[0]);continue;}
+      }
+      res.set(l,{remote:null,how:'none'});
+    }
+    return {pairs:res, usedRemote:used};
+  }
+
+  /* Классификация одной пары по байтам. */
+  function classify(localBytes, remoteBytes, localHash, remoteHash, how){
+    const hints=[];
+    let status, kind;
+    if(how==='dupsuffix') hints.push('Имя файла с суффиксом вида (2). Так файл называется после повторной загрузки или скачивания. Проверь, что в репозиторий ушло имя без суффикса.');
+    if(localHash===remoteHash){
+      status='Совпало'; kind='ok';
+    } else {
+      status='Отличается'; kind='bad';
+      const ls=localBytes.length, rs=remoteBytes.length;
+      const bin=isBinary(localBytes)||isBinary(remoteBytes);
+      if(!bin){
+        const a=stripBom(normEol(localBytes)), b=stripBom(normEol(remoteBytes));
+        if(a.length===b.length){
+          let same=true; for(let i=0;i<a.length;i++){ if(a[i]!==b[i]){same=false;break;} }
+          if(same){
+            status='Только окончания строк или BOM'; kind='warn';
+            hints.push('Текст тот же, но переведены окончания строк (CRLF и LF) или убран BOM. Так делает редактор GitHub и настройка autocrlf. Для скриптов это обычно безвредно, для проверки подписей и хешей нет.');
+          }
+        }
+      }
+      if(kind==='bad'){
+        if(rs>0 && ls>rs*5) hints.push('В репозитории файл намного меньше твоего ('+fmt(rs)+' против '+fmt(ls)+'). Похоже, загрузилась только часть или вместо кода попал короткий текст.');
+        else if(ls>0 && rs>ls*5) hints.push('В репозитории файл намного больше твоего ('+fmt(rs)+' против '+fmt(ls)+').');
+        else hints.push('Размеры '+fmt(ls)+' у тебя и '+fmt(rs)+' в репозитории. Содержимое другое.');
+      }
+    }
+    return {status,kind,hints};
+  }
+  function fmt(n){
+    if(n<1024) return n+' Б';
+    if(n<1048576) return (n/1024).toFixed(1).replace('.',',')+' КБ';
+    return (n/1048576).toFixed(1).replace('.',',')+' МБ';
+  }
+  return {sha256,parseRepo,cleanPath,stripDupSuffix,match,classify,fmt,isBinary,normEol};
+})();
+
+/* ===== UI ===== */
+(() => {
+  if(typeof document==='undefined') return;
+  const $=id=>document.getElementById(id);
+  const files=[]; // {path, file}
+  let lastReport=null;
+
+  function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+  function setCount(){$('count').textContent=files.length? 'Файлов в списке '+files.length : 'Файлов пока нет';}
+  function addFile(path,file){
+    path=CORE.cleanPath(path);
+    const i=files.findIndex(f=>f.path===path);
+    if(i>=0) files[i]={path,file}; else files.push({path,file});
+  }
+
+  async function readEntry(entry, prefix){
+    if(entry.isFile){
+      await new Promise(res=>entry.file(f=>{addFile(prefix+entry.name,f);res();},()=>res()));
+    } else if(entry.isDirectory){
+      const reader=entry.createReader();
+      let batch;
+      do{
+        batch=await new Promise(res=>reader.readEntries(res,()=>res([])));
+        for(const e of batch) await readEntry(e, prefix+entry.name+'/');
+      } while(batch.length);
+    }
+  }
+
+  const drop=$('drop');
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+  drop.addEventListener('drop',async e=>{
+    const items=[...(e.dataTransfer.items||[])];
+    const entries=items.map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+    if(entries.length){ for(const en of entries) await readEntry(en,''); }
+    else { for(const f of e.dataTransfer.files) addFile(f.name,f); }
+    setCount();
+  });
+  drop.addEventListener('click',()=>$('pick').click());
+  drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('pick').click();}});
+  $('pick').addEventListener('change',e=>{for(const f of e.target.files) addFile(f.name,f); e.target.value=''; setCount();});
+  $('pickDir').addEventListener('click',()=>$('pickDirInput').click());
+  $('pickDirInput').addEventListener('change',e=>{
+    for(const f of e.target.files) addFile(f.webkitRelativePath||f.name,f);
+    e.target.value=''; setCount();
+  });
+  $('clear').addEventListener('click',()=>{files.length=0;setCount();$('resCard').hidden=true;$('msg').innerHTML='';});
+
+  function showErr(t){$('msg').innerHTML='<div class="err">'+esc(t)+'</div>';}
+  function showNote(t){$('msg').innerHTML='<div class="note">'+esc(t)+'</div>';}
+
+  async function gh(url){
+    const r=await fetch(url,{headers:{'Accept':'application/vnd.github+json'}});
+    if(r.status===403||r.status===429){
+      const rem=r.headers.get('x-ratelimit-remaining');
+      throw new Error('GitHub не отвечает на запросы'+(rem==='0'?' (исчерпан лимит 60 запросов в час, подожди или смени сеть)':'')+'.');
+    }
+    if(r.status===404) throw new Error('Репозиторий или ветка не найдены. Проверь написание. Приватные репозитории здесь не открываются.');
+    if(!r.ok) throw new Error('GitHub ответил кодом '+r.status+'.');
+    return r.json();
+  }
+  function encPath(p){return p.split('/').map(encodeURIComponent).join('/');}
+
+  async function mapLimit(items,n,fn){
+    const out=new Array(items.length); let i=0;
+    await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{
+      while(i<items.length){const k=i++; out[k]=await fn(items[k],k);}
+    }));
+    return out;
+  }
+
+  $('run').addEventListener('click',async()=>{
+    $('msg').innerHTML=''; $('resCard').hidden=true;
+    const rp=CORE.parseRepo($('repo').value);
+    if(!rp) return showErr('Укажи репозиторий в виде владелец/имя, например XtReL/tools.');
+    if(!files.length) return showErr('Сначала добавь свои файлы.');
+    $('run').disabled=true;
+    try{
+      showNote('Считаю хеши твоих файлов…');
+      const local=await mapLimit(files,4,async f=>{
+        const bytes=new Uint8Array(await f.file.arrayBuffer());
+        return {path:f.path,bytes,hash:await CORE.sha256(bytes)};
+      });
+
+      showNote('Читаю дерево репозитория…');
+      let branch=$('branch').value.trim();
+      if(!branch){
+        const info=await gh('https://api.github.com/repos/'+rp.owner+'/'+rp.repo);
+        branch=info.default_branch;
+      }
+      const commit=await gh('https://api.github.com/repos/'+rp.owner+'/'+rp.repo+'/commits/'+encodeURIComponent(branch));
+      const sha=commit.sha;
+      const tree=await gh('https://api.github.com/repos/'+rp.owner+'/'+rp.repo+'/git/trees/'+commit.commit.tree.sha+'?recursive=1');
+      const prefix=CORE.cleanPath($('prefix').value);
+      let entries=tree.tree.filter(t=>t.type==='blob');
+      if(prefix) entries=entries.filter(t=>t.path.startsWith(prefix+'/')).map(t=>({...t,path:t.path.slice(prefix.length+1)}));
+      const full=new Map(entries.map(t=>[t.path,t]));
+      const m=CORE.match(local.map(l=>l.path),entries.map(t=>t.path));
+
+      const toFetch=[...new Set([...m.pairs.values()].filter(v=>v.remote).map(v=>v.remote))];
+      showNote('Скачиваю файлы репозитория ('+toFetch.length+')…');
+      const remote=new Map();
+      await mapLimit(toFetch,4,async p=>{
+        const url='https://raw.githubusercontent.com/'+rp.owner+'/'+rp.repo+'/'+sha+'/'+encPath(prefix? prefix+'/'+p : p);
+        const r=await fetch(url);
+        if(!r.ok) throw new Error('Не удалось скачать '+p+' (код '+r.status+').');
+        const bytes=new Uint8Array(await r.arrayBuffer());
+        remote.set(p,{bytes,hash:await CORE.sha256(bytes)});
+      });
+
+      const rows=[];
+      for(const l of local){
+        const pr=m.pairs.get(l.path);
+        if(!pr.remote){
+          rows.push({path:l.path,kind:'bad',status:'Нет в репозитории',localHash:l.hash,remoteHash:'',hints:['Файл с таким путём или именем в этой версии репозитория не найден. Возможно, загрузка не дошла или лежит под другим именем.']});
+          continue;
+        }
+        const rm=remote.get(pr.remote);
+        const c=CORE.classify(l.bytes,rm.bytes,l.hash,rm.hash,pr.how);
+        let label=l.path;
+        if(pr.remote!==l.path) label+=' → '+pr.remote;
+        rows.push({path:label,kind:c.kind,status:c.status,localHash:l.hash,remoteHash:rm.hash,hints:c.hints});
+      }
+      if($('showRemote').checked){
+        for(const t of entries){
+          if(!m.usedRemote.has(t.path)) rows.push({path:t.path,kind:'info',status:'Есть только в репозитории',localHash:'',remoteHash:'',hints:[]});
+        }
+      }
+      const onlyRemoteCount=entries.length-m.usedRemote.size;
+
+      lastReport={repo:rp.owner+'/'+rp.repo,branch,commit:sha,prefix,created:new Date().toISOString(),rows,onlyRemoteCount};
+      render(lastReport);
+      $('msg').innerHTML='';
+    }catch(e){
+      showErr(e.message||String(e));
+    }finally{$('run').disabled=false;}
+  });
+
+  const LABEL={ok:'ok',bad:'bad',warn:'warn',info:'info'};
+  function render(rep){
+    const cnt={ok:0,bad:0,warn:0,info:0};
+    rep.rows.forEach(r=>cnt[r.kind]++);
+    $('meta').innerHTML='Репозиторий <code>'+esc(rep.repo)+'</code>, ветка <code>'+esc(rep.branch)+'</code>, коммит <code>'+esc(rep.commit.slice(0,10))+'</code>'+(rep.prefix?', папка <code>'+esc(rep.prefix)+'</code>':'')+'. Содержимое берётся именно из этого коммита.';
+    $('sum').innerHTML=
+      '<span class="pill ok">Совпало '+cnt.ok+'</span>'+
+      '<span class="pill warn">Только окончания строк '+cnt.warn+'</span>'+
+      '<span class="pill bad">Не совпало или нет в репозитории '+cnt.bad+'</span>'+
+      (rep.onlyRemoteCount? '<span class="pill info">В репозитории есть ещё '+rep.onlyRemoteCount+' файлов, которых нет среди твоих</span>':'');
+    $('rows').innerHTML=rep.rows.map(r=>
+      '<tr><td class="path">'+esc(r.path)+(r.hints.map(h=>'<div class="hint">'+esc(h)+'</div>').join(''))+'</td>'+
+      '<td class="st '+LABEL[r.kind]+'">'+esc(r.status)+'</td>'+
+      '<td class="hash">'+esc(r.localHash)+'</td>'+
+      '<td class="hash">'+esc(r.remoteHash)+'</td></tr>').join('');
+    $('resCard').hidden=false;
+    $('resCard').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+
+  function mdReport(rep){
+    const L=['Сверка SHA-256','Репозиторий '+rep.repo+', ветка '+rep.branch+', коммит '+rep.commit,'Время '+rep.created,''];
+    for(const r of rep.rows){
+      L.push('- '+r.status+' | '+r.path+(r.localHash?' | мой '+r.localHash:'')+(r.remoteHash?' | репозиторий '+r.remoteHash:''));
+    }
+    return L.join('\n');
+  }
+  $('copyMd').addEventListener('click',async()=>{
+    if(!lastReport) return;
+    try{await navigator.clipboard.writeText(mdReport(lastReport)); $('copyMd').textContent='Скопировано';}
+    catch{ $('copyMd').textContent='Не вышло, скачай JSON'; }
+    setTimeout(()=>$('copyMd').textContent='Скопировать отчёт',2000);
+  });
+  $('dlJson').addEventListener('click',()=>{
+    if(!lastReport) return;
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(lastReport,null,2)],{type:'application/json'}));
+    a.download='sverka-'+lastReport.commit.slice(0,7)+'.json';
+    a.click(); URL.revokeObjectURL(a.href);
+  });
+})();
+</script>
+</body>
+</html>
