@@ -7,10 +7,11 @@ This repository is a set of small standalone tools. Read this before reusing or 
 - `emergency/` AI account emergency kit, Russian page. Steps for exporting Claude and ChatGPT data, each step linked to the vendor help page.
 - `autopsy/` AI lock-in autopsy, Russian page. Reads a ChatGPT or Claude `conversations.json` in the browser and draws a card with counts only. Chat titles stay on screen and never reach the card.
 - `agent-chat/` Agent Chat 0.14.1 Preview, Russian page with a download link to `agent-chat-0.14.1.zip`. A local Python server for Windows where Claude, GPT and Gemini discuss a task through the provider CLIs. The owner approved it as an exception to the single file rule.
+- `sverka/` SHA-256 file check, Russian page. Hashes the files the user drops in the browser and compares them with the files of a public GitHub repository at the latest commit of a branch. The user's files never leave the browser.
 - `index.html` Catalog served at https://xtrel.github.io/tools/
 
 ## How the tools are built
-Each page is one self contained HTML file with inline CSS and JavaScript. No build step and no dependencies. The only outside request is the Google Fonts stylesheet, and the page still works without it. Data typed into the passport stays in the browser (localStorage).
+Each page is one self contained HTML file with inline CSS and JavaScript. No build step and no dependencies. All pages load Cloudflare Web Analytics by the owner's decision. Some pages also load the Google Fonts stylesheet and still work without it. `sverka/` also calls api.github.com and downloads repository files from raw.githubusercontent.com. Data typed into the passport stays in the browser (localStorage).
 
 ## Reusing a tool in another project
 - Copy the page file you need into the other project. It opens straight from disk.
@@ -19,7 +20,9 @@ Each page is one self contained HTML file with inline CSS and JavaScript. No bui
 
 ## Rules for changes in this repository
 - Keep each tool a single file without a build step.
-- Do not add analytics, trackers or requests to other servers.
+- New outside requests, analytics or trackers only by the owner's decision.
+- Every new tool page loads Cloudflare Web Analytics with the same tag and token as the other pages, and the page text honestly describes every request it makes to the network.
 - Facts on the emergency page come only from the vendor help pages it links to. Do not add a fact that can't be traced to one of them.
 - A new tool goes into its own folder with `index.html` and `README.md`, plus a row in the root `README.md` and a card in `index.html`.
+  - Its page loads Cloudflare Web Analytics with the same tag and token as the other pages, and its text honestly describes every request it makes to the network.
 - A direct request from the repository owner overrides this file.
