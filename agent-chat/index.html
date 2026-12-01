@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Chat 0.14.1 Preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#eceae4);--mute:light-dark(#5d5d58,#a6a49c);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(#c4c4bf,#3a3a37)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif}
+main{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1320px;margin:auto}a{color:inherit}nav,.source{font-size:14px;color:var(--mute)}h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;font-weight:500;max-width:23ch}h2{font-size:22px;margin-top:0}.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}section{border-top:1px solid var(--line);padding:18px 0}aside{background:var(--plane);border-radius:10px;padding:20px}aside section:first-child{border:0}p,ul,ol{margin:0 0 12px}li{margin-bottom:6px}code{font-size:14px;overflow-wrap:anywhere}.tag{display:inline-block;background:#ffe600;color:#111;font-weight:700;font-size:14px;padding:4px 10px;border-radius:5px}.action{display:inline-block;padding:10px 16px;background:#ffe600;color:#111;border-radius:6px;font-weight:700;min-height:44px;line-height:24px}a:focus-visible{outline:3px solid currentColor;outline-offset:3px}@media(max-width:860px){.grid{grid-template-columns:1fr}}
+</style></head><body><main>
+<nav><a href="../">Каталог инструментов</a></nav>
+<span class="tag">Preview · только Windows</span>
+<h1>Agent Chat: комната, где Claude, GPT и Gemini обсуждают вашу задачу</h1>
+<div class="grid"><div>
+<section><h2>Что это</h2>
+<p>Локальный сервер и страница в браузере. Вы ставите задачу, выбираете две модели, и они отвечают по очереди, пока не согласятся или не исчерпают лимит ответов. Вы можете вмешаться в любой момент, поставить паузу, остановить обсуждение или зафиксировать решение.</p>
+<p>Модели вызываются через CLI провайдеров, в которые вы уже вошли: Claude Code, Codex CLI и Google Antigravity CLI. API-ключи не нужны, вызовы расходуют лимиты ваших подписок.</p>
+<p>История, список моделей и загруженный контекст хранятся в папке программы на вашем компьютере.</p></section>
+<section><h2>Скачать</h2>
+<p><a class="action" href="agent-chat-0.14.1.zip" download>Скачать Agent Chat 0.14.1 Preview, zip, 17 КБ</a></p>
+<p class="source">SHA-256 архива указан в <a href="https://github.com/XtReL/tools/blob/main/agent-chat/README.md">README</a>. Код в архиве открыт, лицензия MIT.</p></section>
+<section><h2>Установка</h2>
+<ol><li>Установите Python 3.12 и хотя бы один из CLI: <code>claude</code>, <code>codex</code>, <code>agy</code>. Войдите в каждый под своим аккаунтом.</li>
+<li>Распакуйте архив в отдельную папку и выполните в PowerShell из неё:<br><code>python -m venv .venv</code><br><code>.\.venv\Scripts\python.exe -m pip install -r requirements.txt</code><br><code>.\.venv\Scripts\python.exe app.py</code></li>
+<li>Откройте <code>http://127.0.0.1:8765/</code> и проверьте модели кнопкой «Проверить» в настройках.</li></ol>
+<p>Чтобы посмотреть интерфейс без вызова моделей, запустите <code>app.py --mock</code>.</p></section>
+</div><aside>
+<section><h2>Ограничения</h2>
+<ul><li><strong>Preview.</strong> Возможны ошибки и изменения без обратной совместимости.</li>
+<li><strong>Только Windows.</strong> Поиск и запуск CLI рассчитаны на Windows. На других системах работа не проверялась.</li>
+<li><strong>Полная изоляция агентов не гарантируется.</strong> Инструменты Claude отключены, Codex и Antigravity запускаются в режимах только чтения и планирования. Это настройки самих CLI, а не изоляция процессов. Доступ к файлам вашей учётной записи и к сети ими не исключён. Не передавайте моделям секреты и недоверенные данные.</li>
+<li>Режим только обсуждение. Согласие моделей ничего не запускает.</li>
+<li>Каждый ответ является новым вызовом CLI, он может занять минуты.</li>
+<li>Сервер отвечает только на <code>127.0.0.1</code>. Не открывайте порт наружу.</li></ul></section>
+<section><h2>Подробнее</h2><p><a href="https://github.com/XtReL/tools/blob/main/agent-chat/README.md">Инструкция и полный список ограничений</a>. Ошибки и пожелания присылайте в <a href="https://github.com/XtReL/tools/issues">issues</a>.</p></section>
+</aside></div></main><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a60511e66c8242089186b1e07d61cd5a"}'></script><!-- End Cloudflare Web Analytics --></body></html>

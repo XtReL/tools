@@ -7,6 +7,7 @@ Small tools built from problems people keep describing in public. Each one is a 
 | Project passport | Packs what a new AI model must know about your project, as a file for a fresh chat or as `AGENTS.md` for Codex, plus three questions to check it understood | [English](https://xtrel.github.io/tools/passport/en/) · [Русский](https://xtrel.github.io/tools/passport/) |
 | AI account emergency kit | Steps for exporting your Claude and ChatGPT data before an account problem, each linked to the vendor help page, plus what to keep outside the export | [Русский](https://xtrel.github.io/tools/emergency/) |
 | AI lock-in autopsy | Counts chats, messages, period and volume in your ChatGPT or Claude export and draws a card with numbers only, no chat titles | [Русский](https://xtrel.github.io/tools/autopsy/) |
+| Agent Chat 0.14.1 Preview | A local room where Claude, GPT and Gemini discuss a task in turns under your control, through the provider CLIs you are signed in to. Windows only, a local Python server rather than a single page, full agent isolation not guaranteed | [Русский](https://xtrel.github.io/tools/agent-chat/) · [zip](https://xtrel.github.io/tools/agent-chat/agent-chat-0.14.1.zip) |
 
 ## Use it in your own project
 
