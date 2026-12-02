@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Приёмка выгрузки парсера</title>
+<meta name="description" content="Перетащи JSON, который собрал парсер. Страница найдёт записи, которые противоречат сами себе, пропуски, дубли, остатки HTML и сломанную кодировку, и отдаст отчёт с SHA-256 файла. Всё считается в браузере.">
+<style>
+:root{
+  --bg:#f6f7f9;--card:#fff;--text:#1b2430;--muted:#5d6b7d;--line:#d6dce5;
+  --accent:#1b3350;--ok:#1d7a46;--okbg:#e5f5ec;--bad:#b3261e;--badbg:#fdeceb;
+  --warn:#8a5a00;--warnbg:#fff4d9;--info:#2a4f8f;--infobg:#e8eefb;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#12161c;--card:#1a2029;--text:#e6ebf2;--muted:#9aa7b8;--line:#2d3745;
+    --accent:#7fa6d9;--ok:#6fd09a;--okbg:#14301f;--bad:#ff8a80;--badbg:#3a1c1a;
+    --warn:#f0c36a;--warnbg:#33290f;--info:#8fb3f0;--infobg:#17263f;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:1.6rem;margin:0 0 4px}
+h2{font-size:1.1rem;margin:0 0 10px}
+.lead{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+input[type=text],input[type=number]{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+@media (max-width:640px){.row{grid-template-columns:1fr}}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:28px 12px;text-align:center;color:var(--muted);cursor:pointer}
+.drop.over{border-color:var(--accent);background:var(--infobg);color:var(--text)}
+.drop b{color:var(--text)}
+button{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;min-height:44px}
+@media (prefers-color-scheme:dark){button{color:#0d1117}}
+button.ghost{background:transparent;color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.small{font-size:.85rem;color:var(--muted)}
+.sum{padding:12px 14px;border-radius:10px;font-weight:600;margin-bottom:12px}
+.sum.bad{background:var(--badbg);color:var(--bad)}.sum.warn{background:var(--warnbg);color:var(--warn)}.sum.ok{background:var(--okbg);color:var(--ok)}
+ul.items{list-style:none;padding:0;margin:0 0 14px}
+ul.items li{padding:8px 10px;border-left:4px solid var(--line);margin-bottom:6px;background:var(--bg);border-radius:0 8px 8px 0;word-break:break-word}
+ul.items.errors li{border-left-color:var(--bad)}ul.items.warnings li{border-left-color:var(--warn)}ul.items.info li{border-left-color:var(--info)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;word-break:break-all}
+table{border-collapse:collapse;width:100%;font-size:.9rem}td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+details summary{cursor:pointer;color:var(--muted)}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<h1>Приёмка выгрузки парсера</h1>
+<p class="lead">Парсер сказал "собрано", а в файле конец события раньше начала, даты в чужом формате и половина полей пустая. Перетащи JSON, страница покажет записи, которые противоречат сами себе, и отдаст отчёт с SHA-256 файла.</p>
+
+<div class="card">
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Выбрать JSON файл"><b>Перетащи JSON сюда</b> или нажми, чтобы выбрать<br><span class="small">массив записей или объект с массивом внутри</span></div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+  <div class="row">
+    <div><label for="url">или ссылка на публичный JSON (например raw.githubusercontent.com)</label><input type="text" id="url" placeholder="https://raw.githubusercontent.com/..."></div>
+    <div><label for="expected">сколько записей ожидалось (не обязательно)</label><input type="number" id="expected" min="0"></div>
+  </div>
+  <div class="row">
+    <div><label for="required">обязательные поля через запятую</label><input type="text" id="required" placeholder="name, url"></div>
+    <div><label for="key">поля, по которым запись уникальна</label><input type="text" id="key" placeholder="url"></div>
+  </div>
+  <div class="row">
+    <div><label for="start">поле начала (найдётся само, если пусто)</label><input type="text" id="start" placeholder="startDate"></div>
+    <div><label for="end">поле конца</label><input type="text" id="end" placeholder="endDate"></div>
+  </div>
+  <div class="btns">
+    <button id="go" disabled>Проверить</button>
+    <button class="ghost" id="demo">Пример на реальной выгрузке</button>
+    <label class="small" style="margin:0"><input type="checkbox" id="past"> отмечать прошедшие события</label>
+  </div>
+  <p class="small" id="status"></p>
+</div>
+
+<div class="card" id="out" hidden>
+  <div class="sum" id="sum"></div>
+  <p class="small" id="meta"></p>
+  <div id="lists"></div>
+  <details><summary>Заполненность полей</summary><table id="fill"></table></details>
+  <div class="btns"><button class="ghost" id="dl">Скачать отчёт .md</button><button class="ghost" id="copy">Скопировать отчёт</button></div>
+</div>
+
+<div class="card small">
+  <h2>Что проверяется</h2>
+  <p>Ошибки. Файл не читается как JSON. Конец раньше начала. Дата не в формате ISO 8601. Пустое обязательное поле. Записей меньше, чем ожидалось. Элемент массива не объект.</p>
+  <p>Предупреждения. Пустой файл, который по нему самому не отличить от сломанного парсера. Полные дубли и дубли по ключу. HTML теги и сущности в тексте. Сломанная кодировка. Поле разного типа в разных записях. Поле, пустое у немногих, когда у остальных оно заполнено.</p>
+  <p>Чего проверка не делает. Она не ходит на сайт источника, поэтому не скажет, верна ли запись на самом деле. Противоречие внутри файла это повод открыть источник и сверить.</p>
+  <h2>Что уходит в сеть</h2>
+  <p>Твой файл никуда не отправляется, проверка и SHA-256 считаются в браузере. При открытии страницы загружается скрипт Cloudflare Web Analytics с static.cloudflareinsights.com, он отправляет в Cloudflare анонимную статистику посещения. Если ввести ссылку, страница скачает файл по ней. Кнопка примера скачивает файл indiarunning.json из публичного репозитория blr-today/ingest на коммите 16061ca с raw.githubusercontent.com.</p>
+  <h2>Для конвейера</h2>
+  <p>Та же проверка есть в файле <a href="cli.js">cli.js</a> для Node без зависимостей. Её можно поставить шагом после парсера в n8n, cron или GitHub Actions, при ошибках она завершается с кодом 1. Код на <a href="https://github.com/XtReL/tools/tree/main/priemka">GitHub</a>, лицензия MIT.</p>
+</div>
+</main>
+<script>
+// Ядро приёмки выгрузки. Один и тот же код работает в браузере и в Node.
+var Priemka = (function () {
+  var ISO = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+  var HTML = /<\/?(p|br|div|span|a|li|ul|ol|strong|em|b|i|h[1-6]|img|table|tr|td)\b[^>]*>|&(amp|nbsp|quot|lt|gt|#\d+|#x[0-9a-f]+);/i;
+  var MOJI = /Ã[\u0080-¿]|â€|Â[ -¿]|Ð[\u0080-¿]Ð|Ñ[\u0080-¿]Ñ|�/;
+  var START = ['startDate', 'start_date', 'start', 'dateStart', 'date_start', 'begin', 'from', 'starts_at', 'startTime', 'start_time'];
+  var END = ['endDate', 'end_date', 'end', 'dateEnd', 'date_end', 'finish', 'to', 'ends_at', 'endTime', 'end_time'];
+
+  function typeOf(v) { return v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v; }
+
+  function stable(v) {
+    if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']';
+    if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + stable(v[k]); }).join(',') + '}';
+    return JSON.stringify(v);
+  }
+
+  function strings(v, out) {
+    if (typeof v === 'string') out.push(v);
+    else if (Array.isArray(v)) v.forEach(function (x) { strings(x, out); });
+    else if (v && typeof v === 'object') Object.keys(v).forEach(function (k) { strings(v[k], out); });
+    return out;
+  }
+
+  function empty(v) {
+    return v === undefined || v === null || (typeof v === 'string' && v.trim() === '') || (Array.isArray(v) && v.length === 0) || (typeof v === 'object' && v !== null && !Array.isArray(v) && Object.keys(v).length === 0);
+  }
+
+  function parseDate(s) {
+    if (typeof s !== 'string' || !s.trim()) return null;
+    var t = s.trim();
+    if (!ISO.test(t)) return { bad: true };
+    var ms = Date.parse(t.replace(' ', 'T').replace(/([+-]\d{2})(\d{2})$/, '$1:$2'));
+    if (isNaN(ms)) return { bad: true };
+    return { ms: ms };
+  }
+
+  // Находит массив записей. Верх файла массив, или объект с массивом объектов внутри.
+  function findRecords(data) {
+    if (Array.isArray(data)) return { records: data, path: '(корень)' };
+    if (data && typeof data === 'object') {
+      var best = null;
+      Object.keys(data).forEach(function (k) {
+        var v = data[k];
+        if (Array.isArray(v) && (!best || v.length > best.records.length)) best = { records: v, path: k };
+      });
+      if (best) return best;
+      return { records: [data], path: '(один объект)' };
+    }
+    return { records: [], path: '(не объект и не массив)' };
+  }
+
+  function name(r, i) {
+    if (r && typeof r === 'object') {
+      var n = r.name || r.title || r.id || r.url;
+      if (typeof n === 'string' || typeof n === 'number') return '#' + i + ' ' + String(n).slice(0, 60);
+    }
+    return '#' + i;
+  }
+
+  function pick(keys, list) {
+    for (var i = 0; i < list.length; i++) if (keys[list[i]]) return list[i];
+    return '';
+  }
+
+  // opts: required (массив полей), key (массив полей для дублей), start, end, expected (число), now (мс), past (bool)
+  function check(text, opts) {
+    opts = opts || {};
+    var rep = { errors: [], warnings: [], info: [], stats: {} };
+    function add(level, code, msg, where) { rep[level].push({ code: code, msg: msg, where: where || '' }); }
+    var data;
+    try { data = JSON.parse(text); } catch (e) {
+      add('errors', 'PARSE', 'файл не читается как JSON', String(e.message).slice(0, 120));
+      return rep;
+    }
+    var found = findRecords(data);
+    var recs = found.records;
+    rep.stats.path = found.path;
+    rep.stats.records = recs.length;
+    if (!recs.length) {
+      add('warnings', 'EMPTY', 'записей ноль, по самому файлу не отличить пустой источник от сломанного парсера', '');
+    }
+    if (opts.expected && recs.length < opts.expected) add('errors', 'COUNT', 'записей меньше ожидаемого, пришло ' + recs.length + ' из ' + opts.expected + ', не хватает ' + (opts.expected - recs.length), '');
+
+    var keys = {}, types = {}, nonObj = 0;
+    recs.forEach(function (r) {
+      if (!r || typeof r !== 'object' || Array.isArray(r)) { nonObj++; return; }
+      Object.keys(r).forEach(function (k) {
+        keys[k] = (keys[k] || 0) + 1;
+        if (!empty(r[k])) { types[k] = types[k] || {}; var t = typeOf(r[k]); types[k][t] = (types[k][t] || 0) + 1; }
+      });
+    });
+    if (nonObj) add('errors', 'NOT_OBJECT', nonObj + ' записей не являются объектами', '');
+    var s = opts.start || pick(keys, START);
+    var e = opts.end || pick(keys, END);
+    rep.stats.start = s; rep.stats.end = e;
+    var objs = recs.length - nonObj;
+
+    var seen = {}, seenKey = {};
+    recs.forEach(function (r, i) {
+      if (!r || typeof r !== 'object' || Array.isArray(r)) return;
+      var who = name(r, i);
+      (opts.required || []).forEach(function (f) { if (empty(r[f])) add('errors', 'MISSING', 'нет обязательного поля ' + f, who); });
+      var sd = s ? parseDate(r[s]) : null, ed = e ? parseDate(r[e]) : null;
+      if (s && !empty(r[s]) && (typeof r[s] !== 'string' || (sd && sd.bad))) add('errors', 'BAD_DATE', s + ' не похоже на дату ISO 8601, значение ' + JSON.stringify(r[s]), who);
+      if (e && !empty(r[e]) && (typeof r[e] !== 'string' || (ed && ed.bad))) add('errors', 'BAD_DATE', e + ' не похоже на дату ISO 8601, значение ' + JSON.stringify(r[e]), who);
+      if (sd && ed && sd.ms !== undefined && ed.ms !== undefined && ed.ms < sd.ms) add('errors', 'END_BEFORE_START', 'конец раньше начала, ' + r[s] + ' и ' + r[e], who);
+      if (opts.past && opts.now && sd && sd.ms !== undefined) {
+        var last = ed && ed.ms !== undefined ? ed.ms : sd.ms;
+        if (last < opts.now) add('info', 'PAST', 'событие уже прошло, ' + (r[e] || r[s]), who);
+      }
+      var full = stable(r);
+      if (seen[full] !== undefined) add('warnings', 'DUP_FULL', 'полный дубль записи #' + seen[full], who); else seen[full] = i;
+      if (opts.key && opts.key.length) {
+        var kv = stable(opts.key.map(function (k) { return r[k]; }));
+        if (seenKey[kv] !== undefined) add('warnings', 'DUP_KEY', 'дубль по полям ' + opts.key.join(', ') + ' с записью #' + seenKey[kv], who); else seenKey[kv] = i;
+      }
+      var strs = strings(r, []), h = null, m = null;
+      for (var j = 0; j < strs.length && (!h || !m); j++) {
+        if (!h && HTML.test(strs[j])) h = strs[j].match(HTML)[0];
+        if (!m && MOJI.test(strs[j])) { var p = strs[j].search(MOJI); m = strs[j].slice(Math.max(0, p - 15), p + 15); }
+      }
+      if (h) add('warnings', 'HTML_LEFT', 'остался HTML в тексте, ' + h, who);
+      if (m) add('warnings', 'MOJIBAKE', 'похоже на сломанную кодировку, ' + JSON.stringify(m), who);
+    });
+
+    var fill = [];
+    Object.keys(keys).forEach(function (k) {
+      var filled = 0;
+      recs.forEach(function (r) { if (r && typeof r === 'object' && !empty(r[k])) filled++; });
+      fill.push({ field: k, filled: filled, of: objs });
+      var miss = objs - filled;
+      if (objs >= 5 && miss > 0 && filled / objs >= 0.8 && (opts.required || []).indexOf(k) < 0) add('warnings', 'SPARSE', 'поле ' + k + ' пустое или отсутствует в ' + miss + ' из ' + objs + ' записей, у остальных заполнено', '');
+      var tk = Object.keys(types[k] || {});
+      if (tk.length > 1) add('warnings', 'TYPE_MIX', 'поле ' + k + ' разного типа, ' + tk.map(function (t) { return t + ' ' + types[k][t]; }).join(', '), '');
+    });
+    fill.sort(function (a, b) { return a.filled - b.filled; });
+    rep.stats.fill = fill;
+    return rep;
+  }
+
+  function verdict(rep) {
+    if (rep.errors.length) return 'есть ошибки';
+    if (rep.warnings.length) return 'ошибок нет, есть предупреждения';
+    return 'ошибок и предупреждений нет';
+  }
+
+  function toMarkdown(rep, meta) {
+    meta = meta || {};
+    var L = [];
+    L.push('# Приёмка выгрузки');
+    L.push('');
+    if (meta.file) L.push('Файл ' + meta.file + (meta.bytes !== undefined ? ', ' + meta.bytes + ' байт' : ''));
+    if (meta.sha256) L.push('SHA-256 ' + meta.sha256);
+    if (meta.when) L.push('Проверено ' + meta.when);
+    L.push('Записей ' + (rep.stats.records || 0) + ', путь к массиву ' + (rep.stats.path || ''));
+    if (rep.stats.start || rep.stats.end) L.push('Поля дат ' + (rep.stats.start || 'нет') + ' и ' + (rep.stats.end || 'нет'));
+    L.push('Итог ' + verdict(rep) + ', ошибок ' + rep.errors.length + ', предупреждений ' + rep.warnings.length);
+    [['errors', 'Ошибки'], ['warnings', 'Предупреждения'], ['info', 'Для сведения']].forEach(function (p) {
+      if (!rep[p[0]].length) return;
+      L.push(''); L.push('## ' + p[1]);
+      rep[p[0]].forEach(function (x) { L.push('- ' + (x.where ? x.where + ', ' : '') + x.msg); });
+    });
+    L.push('');
+    L.push('Проверка показывает противоречия внутри файла. Что запись верна на сайте источника, она не доказывает, это сверяется отдельно.');
+    return L.join('\n');
+  }
+
+  return { check: check, verdict: verdict, toMarkdown: toMarkdown, parseDate: parseDate, findRecords: findRecords };
+})();
+if (typeof module !== 'undefined') module.exports = Priemka;
+
+</script>
+<script>
+(function(){
+  var DEMO='https://raw.githubusercontent.com/blr-today/ingest/16061ca2be619ace8851b3740ff3ee0017269751/out/indiarunning.json';
+  var $=function(id){return document.getElementById(id)};
+  var current=null,lastMd='';
+  function status(t){$('status').textContent=t}
+  function setBytes(buf,name){var text=new TextDecoder('utf-8').decode(buf);current={text:text,bytes:buf,name:name};$('go').disabled=false;status('Загружен '+name+', '+buf.byteLength+' байт')}
+  function list(v){return v.split(',').map(function(s){return s.trim()}).filter(Boolean)}
+  async function sha(buf){
+    if(!window.crypto||!crypto.subtle)return 'не посчитан, браузер не даёт crypto.subtle';
+    var b=await crypto.subtle.digest('SHA-256',buf);
+    return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('');
+  }
+  function readFile(f){f.arrayBuffer().then(function(b){setBytes(b,f.name)})}
+  var drop=$('drop');
+  drop.onclick=function(){$('file').click()};
+  drop.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}};
+  $('file').onchange=function(){if(this.files[0])readFile(this.files[0])};
+  drop.ondragover=function(e){e.preventDefault();drop.classList.add('over')};
+  drop.ondragleave=function(){drop.classList.remove('over')};
+  drop.ondrop=function(e){e.preventDefault();drop.classList.remove('over');if(e.dataTransfer.files[0])readFile(e.dataTransfer.files[0])};
+  async function fetchUrl(u){
+    status('Скачиваю '+u);
+    try{var r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('ответ '+r.status);setBytes(await r.arrayBuffer(),u.split('/').pop()||u);return true}
+    catch(e){status('Не удалось скачать, '+e.message+'. Сайт может не разрешать чтение из браузера, тогда скачай файл и перетащи его.');return false}
+  }
+  $('url').onchange=function(){if(this.value.trim())fetchUrl(this.value.trim())};
+  $('demo').onclick=async function(){$('url').value=DEMO;if(await fetchUrl(DEMO))run()};
+  $('go').onclick=run;
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  async function run(){
+    if(!current)return;
+    var opts={required:list($('required').value),key:list($('key').value),start:$('start').value.trim(),end:$('end').value.trim(),expected:parseInt($('expected').value,10)||0,past:$('past').checked,now:Date.now()};
+    var rep=Priemka.check(current.text,opts);
+    var h=await sha(current.bytes);
+    var meta={file:current.name,bytes:current.bytes.byteLength,sha256:h,when:new Date().toISOString()};
+    lastMd=Priemka.toMarkdown(rep,meta);
+    var s=$('sum');s.className='sum '+(rep.errors.length?'bad':rep.warnings.length?'warn':'ok');
+    s.textContent='Итог, '+Priemka.verdict(rep)+'. Записей '+(rep.stats.records||0)+', ошибок '+rep.errors.length+', предупреждений '+rep.warnings.length;
+    $('meta').innerHTML='Файл <code>'+esc(current.name)+'</code>, '+meta.bytes+' байт, SHA-256 <code>'+h+'</code>'+(rep.stats.start||rep.stats.end?'<br>Поля дат '+esc(rep.stats.start||'нет')+' и '+esc(rep.stats.end||'нет'):'');
+    var html='';
+    [['errors','Ошибки'],['warnings','Предупреждения'],['info','Для сведения']].forEach(function(p){
+      var a=rep[p[0]];if(!a.length)return;
+      var shown=a.slice(0,300);
+      html+='<h2>'+p[1]+' ('+a.length+')</h2><ul class="items '+p[0]+'">'+shown.map(function(x){return '<li>'+(x.where?'<b>'+esc(x.where)+'</b>, ':'')+esc(x.msg)+'</li>'}).join('')+'</ul>'+(a.length>300?'<p class="small">Показаны первые 300, полный список в отчёте.</p>':'');
+    });
+    $('lists').innerHTML=html;
+    $('fill').innerHTML='<tr><th>Поле</th><th>Заполнено</th></tr>'+(rep.stats.fill||[]).map(function(f){return '<tr><td><code>'+esc(f.field)+'</code></td><td>'+f.filled+' из '+f.of+'</td></tr>'}).join('');
+    $('out').hidden=false;$('out').scrollIntoView({behavior:'smooth'});
+  }
+  $('dl').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lastMd],{type:'text/markdown'}));a.download='priemka-report.md';a.click()};
+  $('copy').onclick=function(){navigator.clipboard.writeText(lastMd).then(function(){status('Отчёт скопирован')})};
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a60511e66c8242089186b1e07d61cd5a"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

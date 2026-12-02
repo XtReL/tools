@@ -8,6 +8,7 @@ This repository is a set of small standalone tools. Read this before reusing or 
 - `autopsy/` AI lock-in autopsy, Russian page. Reads a ChatGPT or Claude `conversations.json` in the browser and draws a card with counts only. Chat titles stay on screen and never reach the card.
 - `agent-chat/` Agent Chat 0.14.1 Preview, Russian page with a download link to `agent-chat-0.14.1.zip`. A local Python server for Windows where Claude, GPT and Gemini discuss a task through the provider CLIs. The owner approved it as an exception to the single file rule.
 - `sverka/` SHA-256 file check, Russian page. Hashes the files the user drops in the browser and compares them with the files of a public GitHub repository at the latest commit of a branch. The user's files never leave the browser.
+- `priemka/` Scraper output check, Russian page plus `cli.js` for Node 18+. Finds records in a JSON array that contradict themselves (end before start, non ISO dates, missing required fields, duplicates, leftover HTML, broken encoding) and reports the file SHA-256. The check code is identical in `index.html` and `cli.js`; change both together. The file never leaves the browser; the page fetches only a URL the user enters or the demo file from raw.githubusercontent.com.
 - `index.html` Catalog served at https://xtrel.github.io/tools/
 
 ## How the tools are built
