@@ -1,21 +1,17 @@
-# tools
+# Журнал заявок в Telegram и Google Таблице, версия 2
 
-Small tools built from problems people keep describing in public. Each one is a single page or script you can open or run yourself, no sign up, nothing sent anywhere.
+Telegram бот на Google Apps Script, который складывает заявки строками в вашу Google Таблицу. Сервера и подписки нет, код и данные остаются в вашем Google аккаунте.
 
-| Tool | What it does | Open |
-|---|---|---|
-| Project passport | Packs what a new AI model must know about your project, as a file for a fresh chat or as `AGENTS.md` for Codex, plus three questions to check it understood | [English](https://xtrel.github.io/tools/passport/en/) · [Русский](https://xtrel.github.io/tools/passport/) |
-| AI account emergency kit | Steps for exporting your Claude and ChatGPT data before an account problem, each linked to the vendor help page, plus what to keep outside the export | [Русский](https://xtrel.github.io/tools/emergency/) |
-| AI lock-in autopsy | Counts chats, messages, period and volume in your ChatGPT or Claude export and draws a card with numbers only, no chat titles | [Русский](https://xtrel.github.io/tools/autopsy/) |
-| Agent Chat 0.14.1 Preview | A local room where Claude, GPT and Gemini discuss a task in turns under your control, through the provider CLIs you are signed in to. Windows only, a local Python server rather than a single page, full agent isolation not guaranteed | [Русский](https://xtrel.github.io/tools/agent-chat/) · [zip](https://xtrel.github.io/tools/agent-chat/agent-chat-0.14.1.zip) |
-| SHA-256 file check | Hashes the files you drop in the browser and compares them with the files of a public GitHub repository at the latest commit | [Русский](https://xtrel.github.io/tools/sverka/) |
-| Scraper output check | Finds records in a scraped JSON that contradict themselves (end before start, non ISO dates, missing fields, duplicates, leftover HTML) and gives a report with the file SHA-256. Page plus a Node script for pipelines | [Русский](https://xtrel.github.io/tools/priemka/) |
-| Request log bot | A Telegram bot on Google Apps Script that writes every request into your own Google Sheet, catches new clients from your private chats via Telegram Business, understands voice messages, asks the outcome and receipt amount on close and reminds about stalled clients. No server, no subscription | [Русский](https://xtrel.github.io/tools/zayavki/) |
+Страница с установкой и кодом https://xtrel.github.io/tools/zayavki/
 
-## Use it in your own project
+Что делает. Пересланное боту сообщение клиента, текст после /new, голосовое или файл становится строкой в листе "Заявки". Через Telegram Business (Secretary Mode у BotFather, Premium не нужен, к аккаунту подключается только один бизнес-бот) бот сам заводит заявку на первое сообщение нового клиента в личке владельца и дописывает следующие. Голосовые расшифровываются через совместимый с OpenAI сервис, по умолчанию Groq whisper-large-v3, если задан STT_KEY. Файлы и фото сохраняются в папку Drive, ссылка в столбце "Файлы", файл ответом на карточку прикрепляется к заявке. Под заявкой кнопки "В работу" и "Закрыть", при закрытии бот спрашивает итог и сумму чека и пишет их в таблицу. Раз в день бот присылает владельцу заявки без движения дольше STALE_HOURS (по умолчанию 24). /list открытые заявки, /report итоги за сегодня.
 
-Each tool is one HTML file with no build step and no dependencies. Copy the file into your project and open it in a browser, or ask Claude Code or Codex to do it. The repository root has an `AGENTS.md` that tells a coding agent what is here and how to reuse it.
+Файлы. Code.gs весь код, его вставляют в Apps Script таблицы. index.html страница с инструкцией и тем же кодом для копирования.
 
-Requests are open. If you keep running into the same problem, open an issue and describe it.
+Доступ. Первый, кто написал боту /start, становится владельцем. Другие чаты владелец подключает, написав /start в них сам. Бот сам забирает сообщения у Telegram раз в минуту, входящего адреса нет.
 
-License MIT.
+Ограничения. Apps Script отвечает на webhook перенаправлением (302), Telegram такой ответ отклоняет, поэтому используется опрос getUpdates раз в минуту, ответ приходит с задержкой до минуты. Одно обновление могут выдать повторно, скрипт хранит номера обработанных обновлений в CacheService шесть часов. Кнопки в группе может нажать любой участник. Бот видит только Telegram, WhatsApp и Instagram нет. При сбое записи в таблицу обновление не помечается обработанным, текст уходит на лист "Сбои" и владельцу в чат, повтор от Telegram запишет заявку. Сумма при закрытии берётся рядом с денежными словами, числа с единицами ("12 месяцев", "2 раза") пропускаются. Файлы больше 20 МБ бот скачать не может. Собственные ответы владельца клиенту через Telegram Business доходят до бота и считаются движением по заявке (проверено на живом аккаунте). Правки уже отправленных сообщений клиента бот не читает, в заявке остаётся первая версия текста.
+
+Что уходит в сеть. Скрипт обращается к api.telegram.org, к Google Drive владельца и, только при заданном STT_KEY, отправляет голосовые в сервис расшифровки (STT_URL). Страница загружает Cloudflare Web Analytics, больше запросов нет.
+
+Проверка. 41 сценарий в Node на имитации SpreadsheetApp, PropertiesService, CacheService, DriveApp, расшифровки и Telegram API (голос с ключом и без, фото в группе, файл ответом на карточку, файл больше 20 МБ, закрытие голосом, суммы "тыс" и "к", подключение и отключение лички, чужое подключение, дописывание сообщений клиента, установка, режим опроса и смещение, ключ webhook, владелец и чужой, заявка из лички, пересылка, повтор обновления, группа с /new и плюсом, в работу, закрытие с суммой и без, повторное нажатие, разбор сумм, /list, /report, напоминание, удаление строки вручную). Вручную на живом боте проверены текст, голос, фото ответом на карточку, кнопки, закрытие с суммой, /list и /report. Telegram Business на живом аккаунте не проверялся.
